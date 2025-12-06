@@ -5,12 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/app_export.dart';
 import '../../models/savings_group.dart';
-import '../../routes/app_routes.dart';
 import '../../services/groups_service.dart';
-import '../../theme/app_theme.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_bottom_bar.dart';
-import '../../widgets/custom_icon_widget.dart';
 import './widgets/admin_action_button.dart';
 import './widgets/contribution_calendar.dart';
 import './widgets/group_stats_card.dart';

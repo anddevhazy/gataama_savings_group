@@ -10,18 +10,17 @@ import '../presentation/biometric_authentication_setup/biometric_authentication_
 import '../presentation/create_group/create_group.dart';
 import '../presentation/dashboard_home/dashboard_home.dart';
 import '../presentation/esg_investment_portfolio/esg_investment_portfolio.dart';
-import '../presentation/financial_reports/financial_reports.dart';
+import '../presentation/financial_planning_center/financial_planning_center.dart';
 import '../presentation/forgot_password/forgot_password.dart';
-import '../presentation/group_chat/group_chat.dart';
 import '../presentation/group_details/group_details.dart';
+import '../presentation/investment_portfolio_manager/investment_portfolio_manager.dart';
 import '../presentation/make_payment/make_payment.dart';
-import '../presentation/onboarding_tutorial/onboarding_tutorial.dart';
+import '../presentation/professional_dashboard_home/professional_dashboard_home.dart';
 import '../presentation/security_compliance_hub/security_compliance_hub.dart';
 import '../presentation/sign_in_flow/sign_in_flow.dart';
 import '../presentation/sign_up_flow/sign_up_flow.dart';
 import '../presentation/signin/signin.dart';
 import '../presentation/signup/signup.dart';
-import '../presentation/super_admin_dashboard/super_admin_dashboard.dart';
 import '../presentation/tax_optimization_center/tax_optimization_center.dart';
 import '../presentation/unified_account_management_hub/unified_account_management_hub.dart';
 import '../presentation/user_profile/user_profile.dart';
@@ -51,6 +50,11 @@ class AppRoutes {
   static const String aiRoboAdvisoryDashboard = '/ai-robo-advisory-dashboard';
   static const String unifiedAccountManagementHub =
       '/unified-account-management-hub';
+  static const String financialPlanningCenter = '/financial-planning-center';
+  static const String professionalDashboardHome =
+      '/professional-dashboard-home';
+  static const String investmentPortfolioManager =
+      '/investment-portfolio-manager';
 
   static Map<String, WidgetBuilder> get routes => {
     initial: (context) => const AuthenticationWelcome(),
@@ -94,5 +98,8 @@ class AppRoutes {
     aiRoboAdvisoryDashboard: (context) => const AiRoboAdvisoryDashboard(),
     unifiedAccountManagementHub:
         (context) => const UnifiedAccountManagementHub(),
+    financialPlanningCenter: (context) => const FinancialPlanningCenter(),
+    professionalDashboardHome: (context) => const ProfessionalDashboardHome(),
+    investmentPortfolioManager: (context) => const InvestmentPortfolioManager(),
   };
 }
