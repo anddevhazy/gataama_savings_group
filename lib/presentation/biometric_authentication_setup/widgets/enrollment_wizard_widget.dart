@@ -50,21 +50,58 @@ class _EnrollmentWizardWidgetState extends State<EnrollmentWizardWidget> {
   Future<void> _completeEnrollment() async {
     setState(() => _isEnrolling = true);
 
-    final success = await _biometricService.enableBiometric(
-      biometricType: widget.biometricType,
-      sensitivityLevel: _sensitivityLevel.round(),
-    );
-
-    setState(() => _isEnrolling = false);
-
-    if (success && mounted) {
-      Navigator.pop(context, true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('$_biometricTitle completed successfully'),
-          backgroundColor: Colors.green,
-        ),
+    try {
+      // Step 1: Add the biometric method
+      await _biometricService.addBiometricMethod(
+        methodType: widget.biometricType,
       );
+
+      // Step 2: Get the newly created setting ID
+      final settings = await _biometricService.getBiometricSettings();
+      final newSetting = settings.firstWhere(
+        (s) =>
+            s['method_type'] == widget.biometricType &&
+            s['status'] == 'pending_setup',
+        orElse: () => null,
+      );
+
+      if (newSetting != null) {
+        final settingId = newSetting['id'];
+
+        // Step 3: Update sensitivity level
+        await _biometricService.updateSensitivity(
+          settingId,
+          _sensitivityLevel,
+        );
+
+        // Step 4: Complete enrollment
+        await _biometricService.completeBiometricEnrollment(settingId);
+
+        setState(() => _isEnrolling = false);
+
+        if (mounted) {
+          Navigator.pop(context, true);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('$_biometricTitle completed successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } else {
+        throw Exception('Failed to retrieve biometric setting');
+      }
+    } catch (error) {
+      setState(() => _isEnrolling = false);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to complete enrollment: $error'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 

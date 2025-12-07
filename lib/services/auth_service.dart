@@ -4,8 +4,6 @@ import './supabase_service.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
-
-
 /// Authentication service for Gataama Group Investment Savings Group app
 /// Handles signup, signin, signout, and user profile operations
 class AuthService {
@@ -14,7 +12,7 @@ class AuthService {
 
   AuthService._();
 
-  final _client = SupabaseService.instance.client;
+  SupabaseClient get _client => SupabaseService.instance.client;
 
   /// Get current authenticated user
   User? get currentUser => _client.auth.currentUser;
@@ -28,79 +26,76 @@ class AuthService {
   /// Sign up new user with email and password
   /// Creates user in auth.users and triggers automatic profile creation
   Future<AuthResponse> signUp({
-  required String email,
-  required String password,
-  required String fullName,
-  String? phoneNumber,
-  String? avatarUrl,
-  String? passwordHash,
-}) async {
-  try {
-    // 1. Create the user in Supabase Auth
-    final response = await _client.auth.signUp(
-      email: email,
-      password: password,
-      data: {
+    required String email,
+    required String password,
+    required String fullName,
+    String? phoneNumber,
+    String? avatarUrl,
+    String? passwordHash,
+  }) async {
+    try {
+      // 1. Create the user in Supabase Auth
+      final response = await _client.auth.signUp(
+        email: email,
+        password: password,
+        data: {
+          'full_name': fullName,
+          'phone_number': phoneNumber ?? '',
+          'avatar_url': avatarUrl ??
+              'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop',
+          'role': 'member',
+          'account_status': 0,
+          if (passwordHash != null) 'hash': passwordHash,
+        },
+      );
+
+      // 2. Insert user data into auto-increment profiles table
+      await _client.from('profiles').insert({
         'full_name': fullName,
-        'phone_number': phoneNumber ?? '',
-        'avatar_url': avatarUrl ??
+        'email': email,
+        'phone': phoneNumber ?? '',
+        'avatar': avatarUrl ??
             'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop',
+        'hash': passwordHash,
         'role': 'member',
         'account_status': 0,
-        if (passwordHash != null) 'hash': passwordHash,
-      },
-    );
+      });
 
-    // 2. Insert user data into auto-increment profiles table
-    await _client.from('profiles').insert({
-      'full_name': fullName,
-      'email': email,
-      'phone': phoneNumber ?? '',
-      'avatar': avatarUrl ??
-          'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop',
-      'hash': passwordHash,
-      'role': 'member',
-      'account_status': 0,
-    });
-
-    return response;
-  } catch (error) {
-    throw Exception('Sign up failed: $error');
+      return response;
+    } catch (error) {
+      throw Exception('Sign up failed: $error');
+    }
   }
-}
-
-
 
   /// Sign in existing user with email and password
   Future<Map<String, dynamic>> signIn({
-  required String email,
-  required String password,
-}) async {
-  try {
-    // 1. Hash the password to compare with the stored hash
-    final passwordHash = sha256.convert(utf8.encode(password)).toString();
+    required String email,
+    required String password,
+  }) async {
+    try {
+      // 1. Hash the password to compare with the stored hash
+      final passwordHash = sha256.convert(utf8.encode(password)).toString();
 
-    // 2. Fetch user profile matching email and hash
-    final profile = await _client
-        .from('profiles')
-        .select()
-        .eq('email', email)
-        .eq('hash', passwordHash)
-        .maybeSingle();
+      // 2. Fetch user profile matching email and hash
+      final profile = await _client
+          .from('profiles')
+          .select()
+          .eq('email', email)
+          .eq('hash', passwordHash)
+          .maybeSingle();
 
-    if (profile == null) {
-      throw Exception('Invalid email or password');
+      if (profile == null) {
+        throw Exception('Invalid email or password');
+      }
+
+      // 3. Return user profile
+      return {
+        'profile': profile,
+      };
+    } catch (error) {
+      throw Exception('Sign in failed: $error');
     }
-
-    // 3. Return user profile
-    return {
-      'profile': profile,
-    };
-  } catch (error) {
-    throw Exception('Sign in failed: $error');
   }
-}
-
 
   /// Sign out current user
   Future<void> signOut() async {

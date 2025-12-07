@@ -24,8 +24,8 @@ class GroupCardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final progress = (groupData['currentAmount'] as num).toDouble() /
-        (groupData['targetAmount'] as num).toDouble();
+    final progress = (groupData['currentAmountRaw'] as num).toDouble() /
+        (groupData['targetAmountRaw'] as num).toDouble();
 
     return GestureDetector(
       onTap: onTap,

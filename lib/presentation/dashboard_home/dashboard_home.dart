@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:sizer/sizer.dart';
 
-
 import '../../core/app_export.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_bottom_bar.dart';
@@ -34,6 +33,8 @@ class _DashboardHomeState extends State<DashboardHome> {
       'memberCount': 12,
       'currentAmount': '\$4,250',
       'targetAmount': '\$10,000',
+      'currentAmountRaw': 4250,
+      'targetAmountRaw': 10000,
       'nextContribution': 'Dec 1, 2025',
     },
     {
@@ -42,6 +43,8 @@ class _DashboardHomeState extends State<DashboardHome> {
       'memberCount': 8,
       'currentAmount': '\$8,500',
       'targetAmount': '\$15,000',
+      'currentAmountRaw': 8500,
+      'targetAmountRaw': 15000,
       'nextContribution': 'Nov 28, 2025',
     },
     {
@@ -50,6 +53,8 @@ class _DashboardHomeState extends State<DashboardHome> {
       'memberCount': 25,
       'currentAmount': '\$12,750',
       'targetAmount': '\$20,000',
+      'currentAmountRaw': 12750,
+      'targetAmountRaw': 20000,
       'nextContribution': 'Dec 5, 2025',
     },
   ];
@@ -285,7 +290,14 @@ class _DashboardHomeState extends State<DashboardHome> {
                 TextButton(
                   onPressed: () {
                     HapticFeedback.lightImpact();
-                    Navigator.pushNamed(context, '/group-details');
+                    // Navigate to first group's details
+                    final firstGroupId =
+                        _groups.isNotEmpty ? _groups[0]['id'].toString() : '1';
+                    Navigator.pushNamed(
+                      context,
+                      '/group-details',
+                      arguments: firstGroupId,
+                    );
                   },
                   child: const Text('View All'),
                 ),
@@ -319,7 +331,11 @@ class _DashboardHomeState extends State<DashboardHome> {
                       SlidableAction(
                         onPressed: (_) {
                           HapticFeedback.mediumImpact();
-                          Navigator.pushNamed(context, '/group-details');
+                          Navigator.pushNamed(
+                            context,
+                            '/group-details',
+                            arguments: group['id'].toString(),
+                          );
                         },
                         backgroundColor: theme.colorScheme.primary,
                         foregroundColor: theme.colorScheme.onPrimary,
@@ -332,13 +348,21 @@ class _DashboardHomeState extends State<DashboardHome> {
                     groupData: group,
                     onTap: () {
                       HapticFeedback.lightImpact();
-                      Navigator.pushNamed(context, '/group-details');
+                      Navigator.pushNamed(
+                        context,
+                        '/group-details',
+                        arguments: group['id'].toString(),
+                      );
                     },
                     onMakePayment: () {
                       Navigator.pushNamed(context, '/make-payment');
                     },
                     onViewDetails: () {
-                      Navigator.pushNamed(context, '/group-details');
+                      Navigator.pushNamed(
+                        context,
+                        '/group-details',
+                        arguments: group['id'].toString(),
+                      );
                     },
                     onMessageGroup: () {
                       ScaffoldMessenger.of(context).showSnackBar(
