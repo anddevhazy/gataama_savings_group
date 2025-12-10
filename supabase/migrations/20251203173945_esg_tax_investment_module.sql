@@ -4,10 +4,32 @@
 -- Dependencies: profiles table (references via user_id)
 
 -- 1. ENUMS AND TYPES
-CREATE TYPE public.esg_rating AS ENUM ('AAA', 'AA', 'A', 'BBB', 'BB', 'B', 'CCC');
-CREATE TYPE public.investment_sector AS ENUM ('renewable_energy', 'clean_tech', 'social_housing', 'healthcare', 'education', 'sustainable_agriculture', 'green_transportation');
-CREATE TYPE public.tax_strategy_status AS ENUM ('active', 'pending', 'completed', 'cancelled');
-CREATE TYPE public.transaction_type AS ENUM ('buy', 'sell', 'dividend', 'rebalance');
+-- ESG and Tax Services Migration
+-- Create new types for investments and tax optimization
+
+DO $$ BEGIN
+    CREATE TYPE public.esg_rating AS ENUM ('AAA', 'AA', 'A', 'BBB', 'BB', 'B', 'CCC');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.investment_sector AS ENUM ('renewable_energy', 'clean_tech', 'social_housing', 'healthcare', 'education', 'sustainable_agriculture', 'green_transportation');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.tax_strategy_status AS ENUM ('active', 'pending', 'completed', 'cancelled');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.transaction_type AS ENUM ('buy', 'sell', 'dividend', 'rebalance');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
 -- 2. CORE TABLES
 

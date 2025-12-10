@@ -7,15 +7,59 @@
 -- 1. TYPES AND ENUMS
 -- =============================================
 
-CREATE TYPE public.group_type AS ENUM ('savings', 'investment', 'merry_go_round');
-CREATE TYPE public.group_status AS ENUM ('active', 'inactive', 'completed');
-CREATE TYPE public.contribution_frequency AS ENUM ('daily', 'weekly', 'biweekly', 'monthly');
-CREATE TYPE public.meeting_frequency AS ENUM ('weekly', 'biweekly', 'monthly', 'quarterly');
-CREATE TYPE public.member_role AS ENUM ('admin', 'treasurer', 'secretary', 'member');
-CREATE TYPE public.member_status AS ENUM ('active', 'inactive', 'suspended', 'left');
-CREATE TYPE public.message_type AS ENUM ('text', 'image', 'payment_receipt', 'meeting_reminder', 'system');
-CREATE TYPE public.transaction_type AS ENUM ('contribution', 'payout', 'penalty', 'interest', 'withdrawal');
-CREATE TYPE public.transaction_status AS ENUM ('pending', 'completed', 'failed', 'cancelled');
+DO $$ BEGIN
+    CREATE TYPE public.group_type AS ENUM ('savings', 'investment', 'merry_go_round');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.group_status AS ENUM ('active', 'inactive', 'completed');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.contribution_frequency AS ENUM ('daily', 'weekly', 'biweekly', 'monthly');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.meeting_frequency AS ENUM ('weekly', 'biweekly', 'monthly', 'quarterly');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.member_role AS ENUM ('admin', 'treasurer', 'secretary', 'member');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.member_status AS ENUM ('active', 'inactive', 'suspended', 'left');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.message_type AS ENUM ('text', 'image', 'payment_receipt', 'meeting_reminder', 'system');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.transaction_type AS ENUM ('contribution', 'payout', 'penalty', 'interest', 'withdrawal');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.transaction_status AS ENUM ('pending', 'completed', 'failed', 'cancelled');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
 -- =============================================
 -- 2. CORE TABLES
@@ -378,6 +422,9 @@ BEGIN
     -- Check if user exists before creating
     SELECT id INTO user2_id FROM public.user_profiles WHERE email = 'sarah@savingsgroups.com' LIMIT 1;
     
+    -- NOTE: Mock user creation commented out due to pgcrypto compatibility issues
+    -- Create users manually via Supabase Dashboard or use existing users
+    /*
     -- Only create user if doesn't exist
     IF user2_id IS NULL THEN
         -- Generate UUID for auth user
@@ -391,9 +438,9 @@ BEGIN
         )
         VALUES (
             new_user_auth_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-            'sarah@savingsgroups.com', crypt('password123', gen_salt('bf', 10)), now(), 
+            'sarah@savingsgroups.com', crypt('password123', gen_salt('bf', 10)), now(),
             now(), now(),
-            '{"full_name": "Sarah Johnson"}'::jsonb, 
+            '{"full_name": "Sarah Johnson"}'::jsonb,
             '{"provider": "email", "providers": ["email"]}'::jsonb,
             false, '', ''
         );
@@ -404,6 +451,13 @@ BEGIN
         ON CONFLICT (id) DO NOTHING;
         
         user2_id := new_user_auth_id;
+    END IF;
+    */
+    
+    -- Skip mock data if required users don't exist
+    IF admin_id IS NULL OR user1_id IS NULL THEN
+        RAISE NOTICE 'Skipping mock data creation - required users not found. Create users via Supabase Dashboard first.';
+        RETURN;
     END IF;
     
     -- Create savings groups

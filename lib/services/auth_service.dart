@@ -1,8 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import './supabase_service.dart';
-import 'dart:convert';
-import 'package:crypto/crypto.dart';
 
 /// Authentication service for Gataama Group Investment Savings Group app
 /// Handles signup, signin, signout, and user profile operations
@@ -31,10 +29,10 @@ class AuthService {
     required String fullName,
     String? phoneNumber,
     String? avatarUrl,
-    String? passwordHash,
   }) async {
     try {
-      // 1. Create the user in Supabase Auth
+      // Create the user in Supabase Auth
+      // The on_auth_user_created trigger will automatically create the user_profiles entry
       final response = await _client.auth.signUp(
         email: email,
         password: password,
@@ -43,23 +41,8 @@ class AuthService {
           'phone_number': phoneNumber ?? '',
           'avatar_url': avatarUrl ??
               'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop',
-          'role': 'member',
-          'account_status': 0,
-          if (passwordHash != null) 'hash': passwordHash,
         },
       );
-
-      // 2. Insert user data into auto-increment profiles table
-      await _client.from('profiles').insert({
-        'full_name': fullName,
-        'email': email,
-        'phone': phoneNumber ?? '',
-        'avatar': avatarUrl ??
-            'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop',
-        'hash': passwordHash,
-        'role': 'member',
-        'account_status': 0,
-      });
 
       return response;
     } catch (error) {
@@ -68,30 +51,18 @@ class AuthService {
   }
 
   /// Sign in existing user with email and password
-  Future<Map<String, dynamic>> signIn({
+  Future<AuthResponse> signIn({
     required String email,
     required String password,
   }) async {
     try {
-      // 1. Hash the password to compare with the stored hash
-      final passwordHash = sha256.convert(utf8.encode(password)).toString();
+      // Use Supabase's secure authentication
+      final response = await _client.auth.signInWithPassword(
+        email: email,
+        password: password,
+      );
 
-      // 2. Fetch user profile matching email and hash
-      final profile = await _client
-          .from('profiles')
-          .select()
-          .eq('email', email)
-          .eq('hash', passwordHash)
-          .maybeSingle();
-
-      if (profile == null) {
-        throw Exception('Invalid email or password');
-      }
-
-      // 3. Return user profile
-      return {
-        'profile': profile,
-      };
+      return response;
     } catch (error) {
       throw Exception('Sign in failed: $error');
     }

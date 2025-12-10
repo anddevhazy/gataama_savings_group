@@ -4,17 +4,45 @@
 -- Dependencies: Existing user_profiles, user_role enum
 
 -- 1. Extend existing enums and create new types
-CREATE TYPE public.group_status AS ENUM ('active', 'completed', 'paused', 'cancelled');
-CREATE TYPE public.payment_status AS ENUM ('pending', 'completed', 'failed', 'refunded');
-CREATE TYPE public.contribution_frequency AS ENUM ('daily', 'weekly', 'monthly');
-CREATE TYPE public.report_type AS ENUM ('financial', 'member_activity', 'group_performance');
-CREATE TYPE public.message_type AS ENUM ('text', 'image', 'document', 'system');
+DO $$ BEGIN
+    CREATE TYPE public.group_status AS ENUM ('active', 'completed', 'paused', 'cancelled');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.payment_status AS ENUM ('pending', 'completed', 'failed', 'refunded');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.contribution_frequency AS ENUM ('daily', 'weekly', 'monthly');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.report_type AS ENUM ('financial', 'member_activity', 'group_performance');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE public.message_type AS ENUM ('text', 'image', 'document', 'system');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
 -- Add super_admin role to existing user_role enum
-ALTER TYPE public.user_role ADD VALUE IF NOT EXISTS 'super_admin';
+DO $$ BEGIN
+    ALTER TYPE public.user_role ADD VALUE IF NOT EXISTS 'super_admin';
+EXCEPTION
+    WHEN others THEN null;
+END $$;
 
 -- 2. Create groups table (core table for savings groups)
-CREATE TABLE public.groups (
+CREATE TABLE IF NOT EXISTS public.groups (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,
     description TEXT,
@@ -30,7 +58,7 @@ CREATE TABLE public.groups (
 );
 
 -- 3. Create group_members table (junction table for group membership)
-CREATE TABLE public.group_members (
+CREATE TABLE IF NOT EXISTS public.group_members (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     group_id UUID REFERENCES public.groups(id) ON DELETE CASCADE NOT NULL,
     user_id UUID REFERENCES public.user_profiles(id) ON DELETE CASCADE NOT NULL,
@@ -41,7 +69,7 @@ CREATE TABLE public.group_members (
 );
 
 -- 4. Create group_chat table
-CREATE TABLE public.group_chat (
+CREATE TABLE IF NOT EXISTS public.group_chat (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     group_id UUID REFERENCES public.groups(id) ON DELETE CASCADE NOT NULL,
     sender_id UUID REFERENCES public.user_profiles(id) ON DELETE CASCADE NOT NULL,
@@ -53,7 +81,7 @@ CREATE TABLE public.group_chat (
 );
 
 -- 5. Create financial_reports table
-CREATE TABLE public.financial_reports (
+CREATE TABLE IF NOT EXISTS public.financial_reports (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     group_id UUID REFERENCES public.groups(id) ON DELETE CASCADE NOT NULL,
     report_type public.report_type DEFAULT 'financial'::public.report_type,
@@ -65,7 +93,7 @@ CREATE TABLE public.financial_reports (
 );
 
 -- 6. Create contributions table
-CREATE TABLE public.contributions (
+CREATE TABLE IF NOT EXISTS public.contributions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     group_id UUID REFERENCES public.groups(id) ON DELETE CASCADE NOT NULL,
     member_id UUID REFERENCES public.user_profiles(id) ON DELETE CASCADE NOT NULL,
@@ -77,7 +105,7 @@ CREATE TABLE public.contributions (
 );
 
 -- 7. Create onboarding_progress table
-CREATE TABLE public.onboarding_progress (
+CREATE TABLE IF NOT EXISTS public.onboarding_progress (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID REFERENCES public.user_profiles(id) ON DELETE CASCADE UNIQUE NOT NULL,
     completed_steps JSONB DEFAULT '[]'::jsonb,
@@ -87,15 +115,15 @@ CREATE TABLE public.onboarding_progress (
 );
 
 -- 8. Create Essential Indexes
-CREATE INDEX idx_groups_admin_id ON public.groups(admin_id);
-CREATE INDEX idx_groups_status ON public.groups(status);
-CREATE INDEX idx_group_members_group_id ON public.group_members(group_id);
-CREATE INDEX idx_group_members_user_id ON public.group_members(user_id);
-CREATE INDEX idx_group_chat_group_id ON public.group_chat(group_id);
-CREATE INDEX idx_group_chat_created_at ON public.group_chat(created_at DESC);
-CREATE INDEX idx_financial_reports_group_id ON public.financial_reports(group_id);
-CREATE INDEX idx_contributions_group_id ON public.contributions(group_id);
-CREATE INDEX idx_contributions_member_id ON public.contributions(member_id);
+CREATE INDEX IF NOT EXISTS idx_groups_admin_id ON public.groups(admin_id);
+CREATE INDEX IF NOT EXISTS idx_groups_status ON public.groups(status);
+CREATE INDEX IF NOT EXISTS idx_group_members_group_id ON public.group_members(group_id);
+CREATE INDEX IF NOT EXISTS idx_group_members_user_id ON public.group_members(user_id);
+CREATE INDEX IF NOT EXISTS idx_group_chat_group_id ON public.group_chat(group_id);
+CREATE INDEX IF NOT EXISTS idx_group_chat_created_at ON public.group_chat(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_financial_reports_group_id ON public.financial_reports(group_id);
+CREATE INDEX IF NOT EXISTS idx_contributions_group_id ON public.contributions(group_id);
+CREATE INDEX IF NOT EXISTS idx_contributions_member_id ON public.contributions(member_id);
 
 -- 9. Enable RLS
 ALTER TABLE public.groups ENABLE ROW LEVEL SECURITY;

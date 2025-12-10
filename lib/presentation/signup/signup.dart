@@ -3,10 +3,6 @@ import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
 import '../../services/auth_service.dart';
-import '../../widgets/custom_app_bar.dart';
-import 'dart:convert';
-import 'package:crypto/crypto.dart';
-
 
 class SignUp extends StatefulWidget {
   const SignUp({Key? key}) : super(key: key);
@@ -40,48 +36,42 @@ class _SignUpState extends State<SignUp> {
     super.dispose();
   }
 
-Future<void> _handleSignUp() async {
-  if (!_formKey.currentState!.validate()) return;
+  Future<void> _handleSignUp() async {
+    if (!_formKey.currentState!.validate()) return;
 
-  if (!_agreedToTerms) {
-    setState(() {
-      _errorMessage = 'Please agree to the Terms and Conditions';
-    });
-    return;
-  }
-
-  setState(() {
-    _isLoading = true;
-    _errorMessage = null;
-  });
-
-  try {
-    // Generate SHA256 hash of the password
-    final passwordHash = sha256.convert(utf8.encode(_passwordController.text)).toString();
-
-    await _authService.signUp(
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-      fullName: _fullNameController.text.trim(),
-      phoneNumber: _phoneController.text.trim().isEmpty
-          ? null
-          : _phoneController.text.trim(),
-      // Pass the hash to AuthService
-      passwordHash: passwordHash,
-    );
-
-    if (mounted) {
-      Navigator.pushReplacementNamed(context, AppRoutes.dashboardHome);
+    if (!_agreedToTerms) {
+      setState(() {
+        _errorMessage = 'Please agree to the Terms and Conditions';
+      });
+      return;
     }
-  } catch (e) {
-    setState(() {
-      _errorMessage =
-          e.toString().replaceAll('Exception: Sign up failed: ', '');
-      _isLoading = false;
-    });
-  }
-}
 
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      await _authService.signUp(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+        fullName: _fullNameController.text.trim(),
+        phoneNumber: _phoneController.text.trim().isEmpty
+            ? null
+            : _phoneController.text.trim(),
+      );
+
+      if (mounted) {
+        Navigator.pushReplacementNamed(context, AppRoutes.dashboardHome);
+      }
+    } catch (e) {
+      setState(() {
+        _errorMessage =
+            e.toString().replaceAll('Exception: Sign up failed: ', '');
+        _isLoading = false;
+      });
+    }
+  }
 
   void _navigateToSignIn() {
     Navigator.pushReplacementNamed(context, AppRoutes.signIn);

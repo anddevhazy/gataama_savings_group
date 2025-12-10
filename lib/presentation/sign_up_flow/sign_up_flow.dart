@@ -1,6 +1,3 @@
-import 'dart:convert';
-
-import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
@@ -85,21 +82,15 @@ class _SignUpFlowState extends State<SignUpFlow> {
     });
 
     try {
-      final passwordHash =
-          sha256.convert(utf8.encode(_passwordController.text)).toString();
-
       await _authService.signUp(
-        email:
-            _selectedMethod == ContactMethod.email
-                ? _emailController.text.trim()
-                : '',
+        email: _selectedMethod == ContactMethod.email
+            ? _emailController.text.trim()
+            : '',
         password: _passwordController.text,
         fullName: _fullNameController.text.trim(),
-        phoneNumber:
-            _selectedMethod == ContactMethod.phone
-                ? _phoneController.text.trim()
-                : '',
-        passwordHash: passwordHash,
+        phoneNumber: _selectedMethod == ContactMethod.phone
+            ? _phoneController.text.trim()
+            : '',
       );
 
       if (mounted) {
@@ -108,9 +99,9 @@ class _SignUpFlowState extends State<SignUpFlow> {
     } catch (e) {
       setState(() {
         _errorMessage = e.toString().replaceAll(
-          'Exception: Sign up failed: ',
-          '',
-        );
+              'Exception: Sign up failed: ',
+              '',
+            );
         _isLoading = false;
       });
     }
@@ -147,10 +138,9 @@ class _SignUpFlowState extends State<SignUpFlow> {
                     margin: EdgeInsets.symmetric(horizontal: 1.w),
                     height: 4,
                     decoration: BoxDecoration(
-                      color:
-                          index <= _currentPage
-                              ? AppTheme.lightTheme.primaryColor
-                              : Colors.grey[300],
+                      color: index <= _currentPage
+                          ? AppTheme.lightTheme.primaryColor
+                          : Colors.grey[300],
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -234,12 +224,11 @@ class _SignUpFlowState extends State<SignUpFlow> {
                 Expanded(
                   flex: _currentPage == 0 ? 1 : 2,
                   child: ElevatedButton(
-                    onPressed:
-                        _isLoading
-                            ? null
-                            : (_currentPage == _totalPages - 1
-                                ? _handleSignUp
-                                : _nextPage),
+                    onPressed: _isLoading
+                        ? null
+                        : (_currentPage == _totalPages - 1
+                            ? _handleSignUp
+                            : _nextPage),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.lightTheme.primaryColor,
                       padding: EdgeInsets.symmetric(vertical: 1.5.h),
@@ -247,26 +236,25 @@ class _SignUpFlowState extends State<SignUpFlow> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child:
-                        _isLoading
-                            ? SizedBox(
-                              height: 2.h,
-                              width: 2.h,
-                              child: const CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                            : Text(
-                              _currentPage == _totalPages - 1
-                                  ? 'Create Account'
-                                  : 'Next',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 14.sp,
-                                fontWeight: FontWeight.w600,
-                              ),
+                    child: _isLoading
+                        ? SizedBox(
+                            height: 2.h,
+                            width: 2.h,
+                            child: const CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
                             ),
+                          )
+                        : Text(
+                            _currentPage == _totalPages - 1
+                                ? 'Create Account'
+                                : 'Next',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                   ),
                 ),
               ],
@@ -684,15 +672,13 @@ class _SignUpFlowState extends State<SignUpFlow> {
       child: Container(
         padding: EdgeInsets.all(3.w),
         decoration: BoxDecoration(
-          color:
-              isSelected
-                  ? AppTheme.lightTheme.primaryColor.withAlpha(26)
-                  : Colors.white,
+          color: isSelected
+              ? AppTheme.lightTheme.primaryColor.withAlpha(26)
+              : Colors.white,
           border: Border.all(
-            color:
-                isSelected
-                    ? AppTheme.lightTheme.primaryColor
-                    : Colors.grey[300]!,
+            color: isSelected
+                ? AppTheme.lightTheme.primaryColor
+                : Colors.grey[300]!,
             width: isSelected ? 2 : 1,
           ),
           borderRadius: BorderRadius.circular(12),
@@ -702,10 +688,9 @@ class _SignUpFlowState extends State<SignUpFlow> {
             Icon(
               icon,
               size: 32.sp,
-              color:
-                  isSelected
-                      ? AppTheme.lightTheme.primaryColor
-                      : Colors.grey[600],
+              color: isSelected
+                  ? AppTheme.lightTheme.primaryColor
+                  : Colors.grey[600],
             ),
             SizedBox(height: 1.h),
             Text(
@@ -713,10 +698,9 @@ class _SignUpFlowState extends State<SignUpFlow> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
-                color:
-                    isSelected
-                        ? AppTheme.lightTheme.primaryColor
-                        : Colors.grey[800],
+                color: isSelected
+                    ? AppTheme.lightTheme.primaryColor
+                    : Colors.grey[800],
               ),
             ),
             SizedBox(height: 0.5.h),
