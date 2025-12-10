@@ -68,6 +68,11 @@ class AppTheme {
   static const Color shadowMediumLight = Color(0x26000000); // ~0.15 opacity
   static const Color shadowDark = Color(0x1FFFFFFF); // ~0.12 opacity
 
+  // Original NSSF-inspired gradient colors - Professional teal/cyan
+  static const Color originalGradientStart = Color(0xFF00A19A); // Primary teal
+  static const Color originalGradientMid = Color(0xFF008B85); // Darker teal
+  static const Color originalGradientEnd = Color(0xFF007A75); // Deep teal
+
   /// Light theme inspired by NSSF design
   static ThemeData lightTheme = ThemeData(
     brightness: Brightness.light,
