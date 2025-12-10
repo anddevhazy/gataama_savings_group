@@ -12,7 +12,7 @@ CREATE TYPE public.insurance_type AS ENUM ('life', 'health', 'property', 'vehicl
 -- 2. Financial Goals Table
 CREATE TABLE public.financial_goals (
     id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    user_id BIGINT REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     goal_name TEXT NOT NULL,
     target_amount NUMERIC NOT NULL,
     current_amount NUMERIC DEFAULT 0,
@@ -29,7 +29,7 @@ CREATE TABLE public.financial_goals (
 -- 3. Retirement Plans Table
 CREATE TABLE public.retirement_plans (
     id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    user_id BIGINT REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     plan_name TEXT NOT NULL,
     current_age INTEGER NOT NULL,
     retirement_age INTEGER NOT NULL,
@@ -45,7 +45,7 @@ CREATE TABLE public.retirement_plans (
 -- 4. Budget Categories Table
 CREATE TABLE public.budget_categories (
     id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    user_id BIGINT REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     category_name TEXT NOT NULL,
     allocated_amount NUMERIC NOT NULL,
     spent_amount NUMERIC DEFAULT 0,
@@ -60,7 +60,7 @@ CREATE TABLE public.budget_categories (
 CREATE TABLE public.budget_items (
     id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     category_id BIGINT REFERENCES public.budget_categories(id) ON DELETE CASCADE,
-    user_id BIGINT REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     item_name TEXT NOT NULL,
     amount NUMERIC NOT NULL,
     transaction_date DATE NOT NULL DEFAULT CURRENT_DATE,
@@ -71,7 +71,7 @@ CREATE TABLE public.budget_items (
 -- 6. Insurance Policies Table
 CREATE TABLE public.insurance_policies (
     id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    user_id BIGINT REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     policy_name TEXT NOT NULL,
     policy_type public.insurance_type NOT NULL,
     provider TEXT NOT NULL,

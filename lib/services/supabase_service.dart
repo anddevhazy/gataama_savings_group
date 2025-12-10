@@ -42,21 +42,31 @@ class SupabaseService {
   SupabaseClient get client => Supabase.instance.client;
 
   // =========================
-  // Edge Function: Get User Profile
+  // Get User Profile
   // =========================
-  Future<Map<String, dynamic>> getUserProfile(int userId) async {
+  Future<Map<String, dynamic>> getUserProfile(String userId) async {
     try {
-      final response = await client.functions.invoke(
-        'getUserProfile', // edge function name
-        body: {'user_id': 5}, // pass your data here
-      );
-      print('getUserProfile response: ${response.data}');
+      // Query the profiles table directly
+      final response = await client
+          .from('profiles')
+          .select('user_id, full_name, avatar, created_at, updated_at')
+          .eq('user_id', userId)
+          .single();
 
-      // The data is already decoded JSON
-      return response.data as Map<String, dynamic>;
+      print('getUserProfile response: $response');
+
+      // Return in the expected format
+      return {
+        'success': true,
+        'data': response,
+      };
     } catch (e) {
-      // Any network or function error
-      throw Exception('Failed to fetch user profile: $e');
+      // Any network or database error
+      print('getUserProfile error: $e');
+      return {
+        'success': false,
+        'error': e.toString(),
+      };
     }
   }
 }

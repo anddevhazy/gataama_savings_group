@@ -11,7 +11,7 @@ CREATE TYPE public.market_sentiment AS ENUM ('bullish', 'bearish', 'neutral');
 -- 2. Biometric Authentication Settings Table
 CREATE TABLE public.biometric_auth_settings (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     biometric_type public.biometric_type NOT NULL,
     is_enabled BOOLEAN DEFAULT true,
     sensitivity_level INTEGER DEFAULT 5 CHECK (sensitivity_level BETWEEN 1 AND 10),
@@ -24,7 +24,7 @@ CREATE TABLE public.biometric_auth_settings (
 -- 3. AI Robo-Advisory Recommendations Table
 CREATE TABLE public.ai_recommendations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     portfolio_id UUID REFERENCES public.esg_portfolios(id) ON DELETE CASCADE,
     recommendation_type TEXT NOT NULL,
     recommendation_text TEXT NOT NULL,
@@ -127,11 +127,11 @@ WITH CHECK (public.can_access_rebalancing(portfolio_id));
 -- 9. Mock Data
 DO $$
 DECLARE
-    existing_user_id BIGINT;
+    existing_user_id UUID;
     existing_portfolio_id UUID;
 BEGIN
     -- Get existing user and portfolio
-    SELECT id INTO existing_user_id FROM public.profiles LIMIT 1;
+    SELECT user_id INTO existing_user_id FROM public.profiles LIMIT 1;
     SELECT id INTO existing_portfolio_id FROM public.esg_portfolios WHERE user_id = existing_user_id LIMIT 1;
     
     IF existing_user_id IS NOT NULL THEN

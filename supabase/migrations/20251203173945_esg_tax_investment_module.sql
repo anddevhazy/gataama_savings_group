@@ -36,7 +36,7 @@ END $$;
 -- ESG Investment Portfolios
 CREATE TABLE public.esg_portfolios (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     portfolio_name TEXT NOT NULL,
     total_value DECIMAL(15, 2) DEFAULT 0,
     esg_score DECIMAL(3, 2) CHECK (esg_score >= 0 AND esg_score <= 5),
@@ -76,7 +76,7 @@ CREATE TABLE public.esg_news (
 -- Tax Optimization Strategies
 CREATE TABLE public.tax_strategies (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     strategy_name TEXT NOT NULL,
     strategy_type TEXT NOT NULL,
     potential_savings DECIMAL(15, 2) NOT NULL,
@@ -90,7 +90,7 @@ CREATE TABLE public.tax_strategies (
 -- Tax Loss Harvesting Opportunities
 CREATE TABLE public.tax_harvesting (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     investment_name TEXT NOT NULL,
     current_loss DECIMAL(15, 2) NOT NULL,
     potential_tax_benefit DECIMAL(15, 2) NOT NULL,
@@ -104,7 +104,7 @@ CREATE TABLE public.tax_harvesting (
 -- Tax Documents Management
 CREATE TABLE public.tax_documents (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     document_type TEXT NOT NULL,
     document_name TEXT NOT NULL,
     file_url TEXT,
@@ -152,14 +152,12 @@ ALTER TABLE public.investment_transactions ENABLE ROW LEVEL SECURITY;
 
 -- Helper function to get user_id from auth.uid()
 CREATE OR REPLACE FUNCTION public.get_user_id_from_auth()
-RETURNS BIGINT
+RETURNS UUID
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 AS $$
-  SELECT id FROM public.profiles WHERE id = (
-    SELECT id FROM public.profiles WHERE hash = encode(digest(auth.uid()::text, 'sha256'), 'hex') LIMIT 1
-  ) LIMIT 1;
+  SELECT user_id FROM public.profiles WHERE user_id = auth.uid() LIMIT 1;
 $$;
 
 -- Pattern 2: Simple User Ownership for portfolios
@@ -248,12 +246,12 @@ WITH CHECK (public.can_access_investment_transaction(id));
 -- 5. MOCK DATA
 DO $$
 DECLARE
-    existing_user_id BIGINT;
+    existing_user_id UUID;
     portfolio1_id UUID := gen_random_uuid();
     portfolio2_id UUID := gen_random_uuid();
 BEGIN
     -- Get existing user from profiles
-    SELECT id INTO existing_user_id FROM public.profiles LIMIT 1;
+    SELECT user_id INTO existing_user_id FROM public.profiles LIMIT 1;
     
     IF existing_user_id IS NOT NULL THEN
         -- Create ESG Portfolios

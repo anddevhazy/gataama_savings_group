@@ -4,55 +4,77 @@
 -- Dependencies: profiles table for user relationships
 
 -- 1. ENUM TYPES
-CREATE TYPE public.account_type AS ENUM (
-    'bank_account',
-    'credit_card',
-    'investment',
-    'crypto_wallet',
-    'loan',
-    'mortgage'
-);
+DO $$ BEGIN
+    CREATE TYPE public.account_type AS ENUM (
+        'bank_account',
+        'credit_card',
+        'investment',
+        'crypto_wallet',
+        'loan',
+        'mortgage'
+    );
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
-CREATE TYPE public.account_status AS ENUM (
-    'active',
-    'inactive',
-    'pending_verification',
-    'suspended',
-    'closed'
-);
+-- SKIPPED: account_status already exists in gataama_auth.sql with values ('active', 'suspended', 'inactive')
+-- This migration will use the existing type instead of creating a conflicting one
+-- DO $$ BEGIN
+--     CREATE TYPE public.account_status AS ENUM (
+--         'active',
+--         'inactive',
+--         'pending_verification',
+--         'suspended',
+--         'closed'
+--     );
+-- EXCEPTION
+--     WHEN duplicate_object THEN null;
+-- END $$;
 
-CREATE TYPE public.transaction_category AS ENUM (
-    'income',
-    'expense',
-    'transfer',
-    'investment',
-    'savings',
-    'payment'
-);
+DO $$ BEGIN
+    CREATE TYPE public.transaction_category AS ENUM (
+        'income',
+        'expense',
+        'transfer',
+        'investment',
+        'savings',
+        'payment'
+    );
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
-CREATE TYPE public.oauth_provider AS ENUM (
-    'plaid',
-    'yodlee',
-    'tink',
-    'saltedge',
-    'custom'
-);
+DO $$ BEGIN
+    CREATE TYPE public.oauth_provider AS ENUM (
+        'plaid',
+        'yodlee',
+        'tink',
+        'saltedge',
+        'custom'
+    );
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
-CREATE TYPE public.consent_status AS ENUM (
-    'active',
-    'expired',
-    'revoked',
-    'pending'
-);
+DO $$ BEGIN
+    CREATE TYPE public.consent_status AS ENUM (
+        'active',
+        'expired',
+        'revoked',
+        'pending'
+    );
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
 -- 2. CORE TABLES
 
 -- Connected Accounts Table
 CREATE TABLE public.connected_accounts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     account_type public.account_type NOT NULL,
-    account_status public.account_status DEFAULT 'pending_verification'::public.account_status,
+    account_status public.account_status DEFAULT 'inactive'::public.account_status,
     institution_name TEXT NOT NULL,
     institution_id TEXT,
     account_name TEXT NOT NULL,
@@ -70,7 +92,7 @@ CREATE TABLE public.connected_accounts (
 CREATE TABLE public.account_transactions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     account_id UUID NOT NULL REFERENCES public.connected_accounts(id) ON DELETE CASCADE,
-    user_id BIGINT NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     transaction_id TEXT NOT NULL,
     transaction_date TIMESTAMPTZ NOT NULL,
     description TEXT NOT NULL,
@@ -86,7 +108,7 @@ CREATE TABLE public.account_transactions (
 -- OAuth Connections Table
 CREATE TABLE public.oauth_connections (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     provider public.oauth_provider NOT NULL,
     provider_user_id TEXT,
     access_token_encrypted TEXT,
@@ -103,7 +125,7 @@ CREATE TABLE public.oauth_connections (
 -- Currency Settings Table
 CREATE TABLE public.currency_settings (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT NOT NULL UNIQUE REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL UNIQUE REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     base_currency TEXT DEFAULT 'USD',
     display_currencies TEXT[] DEFAULT ARRAY['USD']::TEXT[],
     auto_convert BOOLEAN DEFAULT true,
@@ -114,7 +136,7 @@ CREATE TABLE public.currency_settings (
 -- Account Insights Table
 CREATE TABLE public.account_insights (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES public.profiles(user_id) ON DELETE CASCADE,
     insight_type TEXT NOT NULL,
     title TEXT NOT NULL,
     description TEXT,
@@ -153,39 +175,39 @@ CREATE POLICY "users_manage_own_connected_accounts"
 ON public.connected_accounts
 FOR ALL
 TO authenticated
-USING (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid() LIMIT 1))
-WITH CHECK (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid() LIMIT 1));
+USING (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid() LIMIT 1))
+WITH CHECK (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid() LIMIT 1));
 
 -- Account Transactions Policies
 CREATE POLICY "users_manage_own_account_transactions"
 ON public.account_transactions
 FOR ALL
 TO authenticated
-USING (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid() LIMIT 1))
-WITH CHECK (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid() LIMIT 1));
+USING (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid() LIMIT 1))
+WITH CHECK (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid() LIMIT 1));
 
 -- OAuth Connections Policies
 CREATE POLICY "users_manage_own_oauth_connections"
 ON public.oauth_connections
 FOR ALL
 TO authenticated
-USING (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid() LIMIT 1))
-WITH CHECK (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid() LIMIT 1));
+USING (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid() LIMIT 1))
+WITH CHECK (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid() LIMIT 1));
 
 -- Currency Settings Policies
 CREATE POLICY "users_manage_own_currency_settings"
 ON public.currency_settings
 FOR ALL
 TO authenticated
-USING (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid() LIMIT 1))
-WITH CHECK (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid() LIMIT 1));
+USING (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid() LIMIT 1))
+WITH CHECK (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid() LIMIT 1));
 
 -- Account Insights Policies
 CREATE POLICY "users_view_own_account_insights"
 ON public.account_insights
 FOR SELECT
 TO authenticated
-USING (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid() LIMIT 1));
+USING (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid() LIMIT 1));
 
 -- 6. HELPER FUNCTIONS
 
@@ -243,13 +265,13 @@ EXECUTE FUNCTION public.update_currency_settings_updated_at();
 -- 7. MOCK DATA
 DO $$
 DECLARE
-    existing_user_id BIGINT;
+    existing_user_id UUID;
     account1_id UUID := gen_random_uuid();
     account2_id UUID := gen_random_uuid();
     account3_id UUID := gen_random_uuid();
     oauth_conn_id UUID := gen_random_uuid();
 BEGIN
-    SELECT id INTO existing_user_id FROM public.profiles LIMIT 1;
+    SELECT user_id INTO existing_user_id FROM public.profiles LIMIT 1;
     
     IF existing_user_id IS NOT NULL THEN
         -- Insert mock connected accounts

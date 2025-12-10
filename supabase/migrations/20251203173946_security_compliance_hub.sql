@@ -46,8 +46,8 @@ CREATE TYPE blockchain_network AS ENUM (
 
 -- User authentication settings
 CREATE TABLE IF NOT EXISTS user_auth_settings (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id UUID NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE,
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
   auth_method auth_method_type NOT NULL,
   is_enabled BOOLEAN DEFAULT false,
   is_primary BOOLEAN DEFAULT false,
@@ -62,8 +62,8 @@ CREATE TABLE IF NOT EXISTS user_auth_settings (
 
 -- Compliance tracking
 CREATE TABLE IF NOT EXISTS user_compliance (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id UUID NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE,
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
   standard compliance_standard NOT NULL,
   is_compliant BOOLEAN DEFAULT false,
   compliance_score INTEGER CHECK (compliance_score >= 0 AND compliance_score <= 100),
@@ -78,8 +78,8 @@ CREATE TABLE IF NOT EXISTS user_compliance (
 
 -- GDPR consent management
 CREATE TABLE IF NOT EXISTS gdpr_consents (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id UUID NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE,
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
   consent_type TEXT NOT NULL,
   is_granted BOOLEAN DEFAULT false,
   granted_at TIMESTAMPTZ,
@@ -92,8 +92,8 @@ CREATE TABLE IF NOT EXISTS gdpr_consents (
 
 -- Blockchain wallets
 CREATE TABLE IF NOT EXISTS blockchain_wallets (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id UUID NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE,
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
   network blockchain_network NOT NULL,
   wallet_address TEXT NOT NULL,
   wallet_name TEXT,
@@ -109,7 +109,7 @@ CREATE TABLE IF NOT EXISTS blockchain_wallets (
 
 -- Blockchain transactions
 CREATE TABLE IF NOT EXISTS blockchain_transactions (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   wallet_id UUID NOT NULL REFERENCES blockchain_wallets(id) ON DELETE CASCADE,
   transaction_hash TEXT NOT NULL UNIQUE,
   transaction_type TEXT NOT NULL, -- 'send', 'receive', 'swap', 'stake'
@@ -127,8 +127,8 @@ CREATE TABLE IF NOT EXISTS blockchain_transactions (
 
 -- AI chatbot conversations
 CREATE TABLE IF NOT EXISTS ai_conversations (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id UUID NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE,
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
   conversation_title TEXT,
   started_at TIMESTAMPTZ DEFAULT NOW(),
   last_message_at TIMESTAMPTZ DEFAULT NOW(),
@@ -139,7 +139,7 @@ CREATE TABLE IF NOT EXISTS ai_conversations (
 
 -- AI chatbot messages
 CREATE TABLE IF NOT EXISTS ai_messages (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   conversation_id UUID NOT NULL REFERENCES ai_conversations(id) ON DELETE CASCADE,
   message_text TEXT NOT NULL,
   is_user_message BOOLEAN NOT NULL,
@@ -152,8 +152,8 @@ CREATE TABLE IF NOT EXISTS ai_messages (
 
 -- Regulatory reports
 CREATE TABLE IF NOT EXISTS regulatory_reports (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id UUID NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE,
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
   report_type TEXT NOT NULL,
   reporting_period_start DATE NOT NULL,
   reporting_period_end DATE NOT NULL,
@@ -166,8 +166,8 @@ CREATE TABLE IF NOT EXISTS regulatory_reports (
 
 -- Audit trails
 CREATE TABLE IF NOT EXISTS audit_trails (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id UUID NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE,
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
   action_type TEXT NOT NULL,
   resource_type TEXT NOT NULL,
   resource_id UUID,

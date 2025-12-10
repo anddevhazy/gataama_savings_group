@@ -37,29 +37,30 @@ CREATE TYPE public.recommendation_priority AS ENUM (
 );
 
 -- 2. Biometric Authentication Settings Table
-CREATE TABLE public.biometric_auth_settings (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
-    method_type public.biometric_method_type NOT NULL,
-    status public.biometric_status DEFAULT 'pending_setup'::public.biometric_status,
-    device_id TEXT,
-    enrollment_date TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    last_used_date TIMESTAMPTZ,
-    success_count INTEGER DEFAULT 0,
-    failure_count INTEGER DEFAULT 0,
-    sensitivity_level DECIMAL(3,2) DEFAULT 0.80,
-    is_primary_method BOOLEAN DEFAULT false,
-    backup_method_enabled BOOLEAN DEFAULT true,
-    emergency_bypass_code TEXT,
-    metadata JSONB DEFAULT '{}'::JSONB,
-    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-);
+-- SKIPPED: This table is already created in advanced_fintech_features.sql migration
+-- CREATE TABLE public.biometric_auth_settings (
+--     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+--     user_id UUID REFERENCES public.profiles(user_id) ON DELETE CASCADE NOT NULL,
+--     method_type public.biometric_method_type NOT NULL,
+--     status public.biometric_status DEFAULT 'pending_setup'::public.biometric_status,
+--     device_id TEXT,
+--     enrollment_date TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+--     last_used_date TIMESTAMPTZ,
+--     success_count INTEGER DEFAULT 0,
+--     failure_count INTEGER DEFAULT 0,
+--     sensitivity_level DECIMAL(3,2) DEFAULT 0.80,
+--     is_primary_method BOOLEAN DEFAULT false,
+--     backup_method_enabled BOOLEAN DEFAULT true,
+--     emergency_bypass_code TEXT,
+--     metadata JSONB DEFAULT '{}'::JSONB,
+--     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+--     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+-- );
 
 -- 3. Security Audit Log Table
 CREATE TABLE public.security_audit_log (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    user_id UUID REFERENCES public.profiles(user_id) ON DELETE CASCADE NOT NULL,
     event_type TEXT NOT NULL,
     biometric_method public.biometric_method_type,
     success BOOLEAN NOT NULL,
@@ -73,7 +74,7 @@ CREATE TABLE public.security_audit_log (
 -- 4. AI Risk Profiles Table
 CREATE TABLE public.ai_risk_profiles (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL UNIQUE,
+    user_id UUID REFERENCES public.profiles(user_id) ON DELETE CASCADE NOT NULL UNIQUE,
     risk_tolerance public.risk_tolerance_level DEFAULT 'moderate'::public.risk_tolerance_level,
     investment_horizon_years INTEGER DEFAULT 10,
     monthly_income DECIMAL(15,2),
@@ -92,7 +93,7 @@ CREATE TABLE public.ai_risk_profiles (
 -- 5. AI Investment Recommendations Table
 CREATE TABLE public.ai_investment_recommendations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    user_id UUID REFERENCES public.profiles(user_id) ON DELETE CASCADE NOT NULL,
     risk_profile_id UUID REFERENCES public.ai_risk_profiles(id) ON DELETE CASCADE,
     recommendation_type TEXT NOT NULL,
     asset_category TEXT NOT NULL,
@@ -110,19 +111,20 @@ CREATE TABLE public.ai_investment_recommendations (
 );
 
 -- 6. Portfolio Rebalancing Suggestions Table
-CREATE TABLE public.portfolio_rebalancing (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
-    current_allocation JSONB NOT NULL,
-    suggested_allocation JSONB NOT NULL,
-    rebalancing_urgency TEXT DEFAULT 'low',
-    estimated_cost DECIMAL(10,2) DEFAULT 0.00,
-    potential_benefit DECIMAL(10,2),
-    ai_analysis JSONB DEFAULT '{}'::JSONB,
-    is_executed BOOLEAN DEFAULT false,
-    executed_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-);
+-- SKIPPED: This table is already created in advanced_fintech_features.sql migration
+-- CREATE TABLE public.portfolio_rebalancing (
+--     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+--     user_id UUID REFERENCES public.profiles(user_id) ON DELETE CASCADE NOT NULL,
+--     current_allocation JSONB NOT NULL,
+--     suggested_allocation JSONB NOT NULL,
+--     rebalancing_urgency TEXT DEFAULT 'low',
+--     estimated_cost DECIMAL(10,2) DEFAULT 0.00,
+--     potential_benefit DECIMAL(10,2),
+--     ai_analysis JSONB DEFAULT '{}'::JSONB,
+--     is_executed BOOLEAN DEFAULT false,
+--     executed_at TIMESTAMPTZ,
+--     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+-- );
 
 -- 7. Market Sentiment Analysis Table
 CREATE TABLE public.market_sentiment_analysis (
@@ -140,7 +142,7 @@ CREATE TABLE public.market_sentiment_analysis (
 -- 8. Voice Command History Table
 CREATE TABLE public.voice_command_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id BIGINT REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    user_id UUID REFERENCES public.profiles(user_id) ON DELETE CASCADE NOT NULL,
     command_text TEXT NOT NULL,
     command_type TEXT,
     response_text TEXT,
@@ -150,63 +152,68 @@ CREATE TABLE public.voice_command_history (
 );
 
 -- 9. Create Indexes
-CREATE INDEX idx_biometric_auth_user_id ON public.biometric_auth_settings(user_id);
-CREATE INDEX idx_biometric_auth_status ON public.biometric_auth_settings(status);
-CREATE INDEX idx_biometric_auth_method ON public.biometric_auth_settings(method_type);
+-- SKIPPED: Indexes for biometric_auth_settings already created in advanced_fintech_features.sql
+-- CREATE INDEX idx_biometric_auth_user_id ON public.biometric_auth_settings(user_id);
+-- CREATE INDEX idx_biometric_auth_status ON public.biometric_auth_settings(status);
+-- CREATE INDEX idx_biometric_auth_method ON public.biometric_auth_settings(method_type);
 
 CREATE INDEX idx_security_audit_user_id ON public.security_audit_log(user_id);
 CREATE INDEX idx_security_audit_timestamp ON public.security_audit_log(timestamp DESC);
 CREATE INDEX idx_security_audit_event_type ON public.security_audit_log(event_type);
 
 CREATE INDEX idx_ai_risk_profiles_user_id ON public.ai_risk_profiles(user_id);
-CREATE INDEX idx_ai_recommendations_user_id ON public.ai_investment_recommendations(user_id);
-CREATE INDEX idx_ai_recommendations_active ON public.ai_investment_recommendations(is_active);
-CREATE INDEX idx_portfolio_rebalancing_user_id ON public.portfolio_rebalancing(user_id);
+CREATE INDEX idx_ai_investment_recommendations_user_id ON public.ai_investment_recommendations(user_id);
+CREATE INDEX idx_ai_investment_recommendations_active ON public.ai_investment_recommendations(is_active);
+-- SKIPPED: portfolio_rebalancing table and index already created in advanced_fintech_features.sql
+-- CREATE INDEX idx_portfolio_rebalancing_user_id ON public.portfolio_rebalancing(user_id);
 CREATE INDEX idx_market_sentiment_sector ON public.market_sentiment_analysis(sector);
 CREATE INDEX idx_voice_commands_user_id ON public.voice_command_history(user_id);
 
 -- 10. Enable RLS
-ALTER TABLE public.biometric_auth_settings ENABLE ROW LEVEL SECURITY;
+-- SKIPPED: biometric_auth_settings and portfolio_rebalancing already have RLS enabled in advanced_fintech_features.sql
+-- ALTER TABLE public.biometric_auth_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.security_audit_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_risk_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_investment_recommendations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.portfolio_rebalancing ENABLE ROW LEVEL SECURITY;
+-- ALTER TABLE public.portfolio_rebalancing ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.market_sentiment_analysis ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.voice_command_history ENABLE ROW LEVEL SECURITY;
 
 -- 11. RLS Policies - Pattern 2 (Simple User Ownership)
-CREATE POLICY "users_manage_own_biometric_settings"
-ON public.biometric_auth_settings
-FOR ALL
-TO authenticated
-USING (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid()::bigint))
-WITH CHECK (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid()::bigint));
+-- SKIPPED: biometric_auth_settings policies already created in advanced_fintech_features.sql
+-- CREATE POLICY "users_manage_own_biometric_settings"
+-- ON public.biometric_auth_settings
+-- FOR ALL
+-- TO authenticated
+-- USING (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid()))
+-- WITH CHECK (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid()));
 
 CREATE POLICY "users_view_own_security_audit"
 ON public.security_audit_log
 FOR SELECT
 TO authenticated
-USING (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid()::bigint));
+USING (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid()));
 
 CREATE POLICY "users_manage_own_risk_profile"
 ON public.ai_risk_profiles
 FOR ALL
 TO authenticated
-USING (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid()::bigint))
-WITH CHECK (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid()::bigint));
+USING (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid()))
+WITH CHECK (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid()));
 
 CREATE POLICY "users_view_own_recommendations"
 ON public.ai_investment_recommendations
 FOR SELECT
 TO authenticated
-USING (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid()::bigint));
+USING (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid()));
 
-CREATE POLICY "users_view_own_rebalancing"
-ON public.portfolio_rebalancing
-FOR ALL
-TO authenticated
-USING (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid()::bigint))
-WITH CHECK (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid()::bigint));
+-- SKIPPED: portfolio_rebalancing policies already created in advanced_fintech_features.sql
+-- CREATE POLICY "users_view_own_rebalancing"
+-- ON public.portfolio_rebalancing
+-- FOR ALL
+-- TO authenticated
+-- USING (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid()))
+-- WITH CHECK (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid()));
 
 CREATE POLICY "public_can_read_market_sentiment"
 ON public.market_sentiment_analysis
@@ -218,15 +225,15 @@ CREATE POLICY "users_manage_own_voice_commands"
 ON public.voice_command_history
 FOR ALL
 TO authenticated
-USING (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid()::bigint))
-WITH CHECK (user_id = (SELECT id FROM public.profiles WHERE id = auth.uid()::bigint));
+USING (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid()))
+WITH CHECK (user_id = (SELECT user_id FROM public.profiles WHERE user_id = auth.uid()));
 
 -- 12. Mock Data
 DO $$
 DECLARE
-    existing_user_id BIGINT;
+    existing_user_id UUID;
 BEGIN
-    SELECT id INTO existing_user_id FROM public.profiles LIMIT 1;
+    SELECT user_id INTO existing_user_id FROM public.profiles LIMIT 1;
     
     IF existing_user_id IS NOT NULL THEN
         -- Biometric auth settings

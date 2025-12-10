@@ -74,8 +74,16 @@ class _UserProfileState extends State<UserProfile> {
         '⏰ [UserProfile] Load start time: ${DateTime.now().toIso8601String()}');
 
     try {
-      print('📞 [UserProfile] Calling SupabaseService.getUserProfile(5)...');
-      final response = await SupabaseService.instance.getUserProfile(5);
+      // Get the authenticated user's UUID
+      final userId = SupabaseService.instance.client.auth.currentUser?.id;
+
+      if (userId == null) {
+        throw Exception('No authenticated user found');
+      }
+
+      print(
+          '📞 [UserProfile] Calling SupabaseService.getUserProfile($userId)...');
+      final response = await SupabaseService.instance.getUserProfile(userId);
 
       print('✅ [UserProfile] Response received');
       print('📋 [UserProfile] Response type: ${response.runtimeType}');
