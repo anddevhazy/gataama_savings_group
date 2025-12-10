@@ -113,70 +113,78 @@ class CustomImageWidget extends StatelessWidget {
   }
 
   Widget _buildImageView() {
-    if (imageUrl != null) {
-      switch (imageUrl!.imageType) {
-        case ImageType.svg:
-          return Container(
-            height: height,
-            width: width,
-            child: SvgPicture.asset(
-              imageUrl!,
-              height: height,
-              width: width,
-              fit: fit ?? BoxFit.contain,
-              colorFilter: this.color != null
-                  ? ColorFilter.mode(
-                      this.color ?? Colors.transparent, BlendMode.srcIn)
-                  : null,
-              semanticsLabel: semanticLabel,
-            ),
-          );
-        case ImageType.file:
-          return Image.file(
-            File(imageUrl!),
-            height: height,
-            width: width,
-            fit: fit ?? BoxFit.cover,
-            color: color,
-            semanticLabel: semanticLabel,
-          );
-        case ImageType.network:
-          return CachedNetworkImage(
-            height: height,
-            width: width,
-            fit: fit,
-            imageUrl: imageUrl!,
-            color: color,
-            placeholder: (context, url) => Container(
-              height: 30,
-              width: 30,
-              child: LinearProgressIndicator(
-                color: Colors.grey.shade200,
-                backgroundColor: Colors.grey.shade100,
-              ),
-            ),
-            errorWidget: (context, url, error) =>
-                errorWidget ??
-                Image.asset(
-                  placeHolder,
-                  height: height,
-                  width: width,
-                  fit: fit ?? BoxFit.cover,
-                  semanticLabel: semanticLabel,
-                ),
-          );
-        case ImageType.png:
-        default:
-          return Image.asset(
+    // Handle empty or null imageUrl - show placeholder
+    if (imageUrl == null || imageUrl!.trim().isEmpty) {
+      return Image.asset(
+        placeHolder,
+        height: height,
+        width: width,
+        fit: fit ?? BoxFit.cover,
+        semanticLabel: semanticLabel ?? 'Placeholder image',
+      );
+    }
+
+    switch (imageUrl!.imageType) {
+      case ImageType.svg:
+        return Container(
+          height: height,
+          width: width,
+          child: SvgPicture.asset(
             imageUrl!,
             height: height,
             width: width,
-            fit: fit ?? BoxFit.cover,
-            color: color,
-            semanticLabel: semanticLabel,
-          );
-      }
+            fit: fit ?? BoxFit.contain,
+            colorFilter: this.color != null
+                ? ColorFilter.mode(
+                    this.color ?? Colors.transparent, BlendMode.srcIn)
+                : null,
+            semanticsLabel: semanticLabel,
+          ),
+        );
+      case ImageType.file:
+        return Image.file(
+          File(imageUrl!),
+          height: height,
+          width: width,
+          fit: fit ?? BoxFit.cover,
+          color: color,
+          semanticLabel: semanticLabel,
+        );
+      case ImageType.network:
+        return CachedNetworkImage(
+          height: height,
+          width: width,
+          fit: fit,
+          imageUrl: imageUrl!,
+          color: color,
+          placeholder: (context, url) => Container(
+            height: 30,
+            width: 30,
+            child: LinearProgressIndicator(
+              color: Colors.grey.shade200,
+              backgroundColor: Colors.grey.shade100,
+            ),
+          ),
+          errorWidget: (context, url, error) =>
+              errorWidget ??
+              Image.asset(
+                placeHolder,
+                height: height,
+                width: width,
+                fit: fit ?? BoxFit.cover,
+                semanticLabel: semanticLabel,
+              ),
+        );
+      case ImageType.png:
+      default:
+        return Image.asset(
+          imageUrl!,
+          height: height,
+          width: width,
+          fit: fit ?? BoxFit.cover,
+          color: color,
+          semanticLabel: semanticLabel,
+        );
     }
-    return SizedBox();
   }
 }

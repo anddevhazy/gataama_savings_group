@@ -3,7 +3,6 @@ import 'package:gataama/models/savings_group.dart';
 import 'package:gataama/models/transaction.dart';
 import 'package:gataama/services/supabase_service.dart';
 
-
 class GroupsService {
   final _supabase = SupabaseService.instance.client;
 
@@ -25,6 +24,93 @@ class GroupsService {
           .toList();
     } catch (e) {
       throw Exception('Failed to fetch groups: $e');
+    }
+  }
+
+  // Create a new group
+  Future<String> createGroup({
+    required String name,
+    required String description,
+    required String groupType,
+    required double contributionAmount,
+    required String currency,
+    required String contributionFrequency,
+    required String meetingFrequency,
+    String? meetingDay,
+    String? meetingTime,
+    double? targetAmount,
+    int memberLimit = 10,
+  }) async {
+    try {
+      print('🔵 [GroupsService] Starting group creation...');
+      print('📝 Group name: $name');
+      print('💰 Contribution: $contributionAmount $currency');
+
+      final currentUserId = _supabase.auth.currentUser?.id;
+      if (currentUserId == null) {
+        print('❌ [GroupsService] ERROR: User not authenticated');
+        throw Exception('User not authenticated');
+      }
+      print('✅ [GroupsService] Current user ID: $currentUserId');
+
+      print('📤 [GroupsService] Inserting group into database...');
+      print('📊 Data: ${{
+        'name': name,
+        'group_type': groupType.toLowerCase(),
+        'contribution_amount': contributionAmount,
+        'currency': currency,
+      }}');
+
+      // Create the group
+      final groupResponse = await _supabase
+          .from('savings_groups')
+          .insert({
+            'name': name,
+            'description': description,
+            'group_type': groupType.toLowerCase(),
+            'status': 'active',
+            'created_by': currentUserId,
+            'contribution_amount': contributionAmount,
+            'currency': currency,
+            'contribution_frequency': contributionFrequency.toLowerCase(),
+            'meeting_frequency': meetingFrequency.toLowerCase(),
+            'meeting_day': meetingDay,
+            'meeting_time': meetingTime,
+            'target_amount': targetAmount,
+            'total_members': 1, // Creator is first member
+            'total_savings': 0,
+            'start_date': DateTime.now().toIso8601String().split('T')[0],
+          })
+          .select()
+          .single();
+
+      print('✅ [GroupsService] Group created successfully!');
+      final groupId = groupResponse['id'] as String;
+      print('🆔 Group ID: $groupId');
+
+      print('👥 [GroupsService] Adding creator as admin member...');
+      // Add creator as admin member
+      await _supabase.from('group_members').insert({
+        'group_id': groupId,
+        'user_id': currentUserId,
+        'role': 'admin',
+        'status': 'active',
+        'total_contributions': 0,
+        'pending_contributions': 0,
+        'penalties': 0,
+        'payouts_received': 0,
+      });
+
+      print('✅ [GroupsService] Admin member added successfully!');
+      print('🎉 [GroupsService] Group creation complete! ID: $groupId');
+      return groupId;
+    } catch (e) {
+      print('❌ [GroupsService] ERROR creating group: $e');
+      print('🔍 Error type: ${e.runtimeType}');
+      if (e.toString().contains('PostgrestException')) {
+        print('💾 Database error details: $e');
+      }
+      throw Exception('Failed to create group: $e');
     }
   }
 
@@ -65,18 +151,17 @@ class GroupsService {
     String? replyToId,
   }) async {
     try {
-      final response =
-          await _supabase
-              .from('group_messages')
-              .insert({
-                'group_id': groupId,
-                'sender_id': _supabase.auth.currentUser!.id,
-                'message_type': messageType,
-                'content': content,
-                'reply_to_id': replyToId,
-              })
-              .select()
-              .single();
+      final response = await _supabase
+          .from('group_messages')
+          .insert({
+            'group_id': groupId,
+            'sender_id': _supabase.auth.currentUser!.id,
+            'message_type': messageType,
+            'content': content,
+            'reply_to_id': replyToId,
+          })
+          .select()
+          .single();
 
       return GroupMessage.fromJson(response);
     } catch (e) {
@@ -92,10 +177,8 @@ class GroupsService {
     DateTime? endDate,
   }) async {
     try {
-      var query = _supabase
-          .from('transactions')
-          .select()
-          .eq('group_id', groupId);
+      var query =
+          _supabase.from('transactions').select().eq('group_id', groupId);
 
       if (transactionType != null) {
         query = query.eq('transaction_type', transactionType);
@@ -120,12 +203,11 @@ class GroupsService {
   // Get financial statistics for a group
   Future<Map<String, dynamic>> getGroupFinancialStats(String groupId) async {
     try {
-      final group =
-          await _supabase
-              .from('savings_groups')
-              .select()
-              .eq('id', groupId)
-              .single();
+      final group = await _supabase
+          .from('savings_groups')
+          .select()
+          .eq('id', groupId)
+          .single();
 
       final transactions = await _supabase
           .from('transactions')
@@ -153,10 +235,9 @@ class GroupsService {
       }
 
       final targetAmount = (group['target_amount'] as num?)?.toDouble() ?? 0;
-      final completionRate =
-          targetAmount > 0
-              ? (totalContributions / targetAmount * 100).clamp(0, 100)
-              : 0.0;
+      final completionRate = targetAmount > 0
+          ? (totalContributions / targetAmount * 100).clamp(0, 100)
+          : 0.0;
 
       return {
         'total_contributions': totalContributions,
@@ -282,12 +363,11 @@ class GroupsService {
   // Get group details
   Future<SavingsGroup> getGroupDetails(String groupId) async {
     try {
-      final response =
-          await _supabase
-              .from('savings_groups')
-              .select()
-              .eq('id', groupId)
-              .single();
+      final response = await _supabase
+          .from('savings_groups')
+          .select()
+          .eq('id', groupId)
+          .single();
 
       return SavingsGroup.fromJson(response);
     } catch (e) {

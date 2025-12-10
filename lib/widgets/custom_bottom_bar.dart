@@ -59,7 +59,7 @@ class CustomBottomBar extends StatelessWidget {
       label: 'Dashboard',
     ),
     CustomBottomBarItem(
-      route: '/group-details',
+      route: '/groups',
       icon: Icons.groups_outlined,
       activeIcon: Icons.groups,
       label: 'Groups',
@@ -217,13 +217,22 @@ class CustomBottomBar extends StatelessWidget {
     // Provide haptic feedback for better UX
     HapticFeedback.lightImpact();
 
+    print('🔵 [CustomBottomBar] Button tapped - route: $route');
+    print('📍 [CustomBottomBar] Current route: $currentRoute');
+    print('❓ [CustomBottomBar] Routes equal? ${route == currentRoute}');
+
     // Call custom callback if provided
     if (onTap != null) {
+      print('✅ [CustomBottomBar] Using custom onTap callback');
       onTap!(route);
     } else {
       // Default navigation behavior
       if (route != currentRoute) {
+        print('🚀 [CustomBottomBar] Navigating to: $route');
         Navigator.pushReplacementNamed(context, route);
+      } else {
+        print(
+            '⏸️ [CustomBottomBar] Already on this route, skipping navigation');
       }
     }
   }

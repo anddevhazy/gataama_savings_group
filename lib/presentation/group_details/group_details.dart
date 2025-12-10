@@ -32,133 +32,86 @@ class _GroupDetailsState extends State<GroupDetails>
   bool _isAdmin = false;
   bool _isLoading = true;
   bool _membershipFeePaid = false;
+  bool _hasValidGroupId = true;
   int _totalShares = 0;
 
   SavingsGroup? _groupDetails;
   List<Map<String, dynamic>> _members = [];
   Map<String, dynamic>? _financialStats;
 
-  final List<Map<String, dynamic>> _mockMembers = [
-    {
-      "id": 1,
-      "name": "Sarah Johnson",
-      "avatar":
-          "https://img.rocket.new/generatedImages/rocket_gen_img_14da91c34-1763294780479.png",
-      "semanticLabel":
-          "Professional photo of a woman with shoulder-length brown hair wearing a blue blazer",
-      "contributionStatus": "paid",
-      "reliabilityScore": 98,
-      "isAdmin": true,
-    },
-    {
-      "id": 2,
-      "name": "Michael Chen",
-      "avatar":
-          "https://img.rocket.new/generatedImages/rocket_gen_img_15be4265d-1763301291596.png",
-      "semanticLabel":
-          "Professional photo of an Asian man with short black hair wearing glasses and a white shirt",
-      "contributionStatus": "paid",
-      "reliabilityScore": 95,
-      "isAdmin": false,
-    },
-    {
-      "id": 3,
-      "name": "Amara Okafor",
-      "avatar": "https://images.unsplash.com/photo-1622672695118-a5bf841be9c5",
-      "semanticLabel":
-          "Professional photo of a Black woman with natural curly hair wearing a green top",
-      "contributionStatus": "pending",
-      "reliabilityScore": 92,
-      "isAdmin": false,
-    },
-    {
-      "id": 4,
-      "name": "David Martinez",
-      "avatar":
-          "https://img.rocket.new/generatedImages/rocket_gen_img_1c7fc474e-1763296528180.png",
-      "semanticLabel":
-          "Professional photo of a Hispanic man with short dark hair wearing a gray suit",
-      "contributionStatus": "paid",
-      "reliabilityScore": 88,
-      "isAdmin": false,
-    },
-    {
-      "id": 5,
-      "name": "Priya Sharma",
-      "avatar":
-          "https://img.rocket.new/generatedImages/rocket_gen_img_111e29bbe-1763294966477.png",
-      "semanticLabel":
-          "Professional photo of an Indian woman with long black hair wearing traditional attire",
-      "contributionStatus": "overdue",
-      "reliabilityScore": 75,
-      "isAdmin": false,
-    },
-  ];
-
-  final Map<DateTime, String> _mockContributionData = {
-    DateTime(2025, 11, 1): 'paid',
-    DateTime(2025, 11, 5): 'paid',
-    DateTime(2025, 11, 10): 'paid',
-    DateTime(2025, 11, 15): 'pending',
-    DateTime(2025, 11, 20): 'paid',
-    DateTime(2025, 11, 25): 'paid',
-  };
-
-  final List<Map<String, dynamic>> _mockMeetings = [
-    {
-      "id": 1,
-      "title": "Monthly Contribution Review",
-      "date": DateTime(2025, 11, 28, 18, 0),
-      "location": "Community Center, Main Hall",
-      "attendanceCount": 8,
-      "totalMembers": 12,
-    },
-    {
-      "id": 2,
-      "title": "Investment Planning Session",
-      "date": DateTime(2025, 12, 5, 19, 0),
-      "location": "Online Meeting",
-      "attendanceCount": 5,
-      "totalMembers": 12,
-    },
-  ];
-
   @override
   void initState() {
     super.initState();
-    _loadGroupDetails();
-    _loadMembershipStatus();
+    print('🔵 [GroupDetails] initState called');
+    print('📋 [GroupDetails] Received groupId: "${widget.groupId}"');
+    print('📏 [GroupDetails] GroupId length: ${widget.groupId.length}');
+    print('❓ [GroupDetails] GroupId isEmpty: ${widget.groupId.isEmpty}');
+
+    // Check if we have a valid groupId
+    if (widget.groupId.isEmpty) {
+      print('❌ [GroupDetails] ERROR: GroupId is EMPTY!');
+      print('🔍 [GroupDetails] Showing empty state instead of loading data');
+      setState(() {
+        _hasValidGroupId = false;
+        _isLoading = false;
+      });
+    } else {
+      _loadGroupDetails();
+      _loadMembershipStatus();
+    }
+
     _tabController = TabController(length: 5, vsync: this);
   }
 
   Future<void> _loadGroupDetails() async {
     try {
+      print('🔄 [GroupDetails] _loadGroupDetails started');
+      print('🆔 [GroupDetails] Using groupId: "${widget.groupId}"');
+
       setState(() => _isLoading = true);
 
+      print('📞 [GroupDetails] Calling getGroupDetails...');
       // Fetch group details
       final groupDetails = await _groupsService.getGroupDetails(widget.groupId);
+      print('✅ [GroupDetails] Group details loaded: ${groupDetails.name}');
 
+      print('👥 [GroupDetails] Calling getGroupMembers...');
       // Fetch members
       final members = await _groupsService.getGroupMembers(widget.groupId);
+      print('✅ [GroupDetails] Loaded ${members.length} members');
 
+      print('💰 [GroupDetails] Calling getGroupFinancialStats...');
       // Fetch financial stats
       final stats = await _groupsService.getGroupFinancialStats(widget.groupId);
+      print('✅ [GroupDetails] Financial stats loaded: $stats');
 
       // Check if current user is admin
       final currentUserId = Supabase.instance.client.auth.currentUser?.id;
+      print('👤 [GroupDetails] Current user ID: $currentUserId');
+
       final currentUserMember = members.firstWhere(
         (m) => m['user_id'] == currentUserId,
         orElse: () => {'role': 'member'},
       );
 
+      final isAdmin = currentUserMember['role'] == 'admin';
+      print('🔐 [GroupDetails] User is admin: $isAdmin');
+
       setState(() {
         _groupDetails = groupDetails;
         _members = members;
         _financialStats = stats;
-        _isAdmin = currentUserMember['role'] == 'admin';
+        _isAdmin = isAdmin;
         _isLoading = false;
       });
+
+      print('🎉 [GroupDetails] All data loaded successfully!');
     } catch (e) {
+      print('❌ [GroupDetails] ERROR loading group details: $e');
+      print('🔍 [GroupDetails] Error type: ${e.runtimeType}');
+      print('📋 [GroupDetails] Stack trace:');
+      print(StackTrace.current);
+
       setState(() => _isLoading = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -176,13 +129,12 @@ class _GroupDetailsState extends State<GroupDetails>
       final userId = Supabase.instance.client.auth.currentUser?.id;
       if (userId == null) return;
 
-      final response =
-          await Supabase.instance.client
-              .from('group_members')
-              .select('membership_fee_paid, total_shares')
-              .eq('group_id', widget.groupId)
-              .eq('user_id', userId)
-              .single();
+      final response = await Supabase.instance.client
+          .from('group_members')
+          .select('membership_fee_paid, total_shares')
+          .eq('group_id', widget.groupId)
+          .eq('user_id', userId)
+          .single();
 
       setState(() {
         _membershipFeePaid = response['membership_fee_paid'] as bool? ?? false;
@@ -216,173 +168,170 @@ class _GroupDetailsState extends State<GroupDetails>
   void _showContextMenu() {
     showModalBottomSheet(
       context: context,
-      builder:
-          (context) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: CustomIconWidget(
-                    iconName: 'person_add',
-                    color: Theme.of(context).colorScheme.primary,
-                    size: 6.w,
-                  ),
-                  title: const Text('Add Member'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _showAddMemberDialog();
-                  },
-                ),
-                ListTile(
-                  leading: CustomIconWidget(
-                    iconName: 'payment',
-                    color: Theme.of(context).colorScheme.primary,
-                    size: 6.w,
-                  ),
-                  title: const Text('Record Payment'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.pushNamed(context, '/make-payment');
-                  },
-                ),
-                ListTile(
-                  leading: CustomIconWidget(
-                    iconName: 'event',
-                    color: Theme.of(context).colorScheme.primary,
-                    size: 6.w,
-                  ),
-                  title: const Text('Schedule Meeting'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _showScheduleMeetingDialog();
-                  },
-                ),
-                ListTile(
-                  leading: CustomIconWidget(
-                    iconName: 'share',
-                    color: Theme.of(context).colorScheme.primary,
-                    size: 6.w,
-                  ),
-                  title: const Text('Share Group'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _shareGroup();
-                  },
-                ),
-              ],
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: CustomIconWidget(
+                iconName: 'person_add',
+                color: Theme.of(context).colorScheme.primary,
+                size: 6.w,
+              ),
+              title: const Text('Add Member'),
+              onTap: () {
+                Navigator.pop(context);
+                _showAddMemberDialog();
+              },
             ),
-          ),
+            ListTile(
+              leading: CustomIconWidget(
+                iconName: 'payment',
+                color: Theme.of(context).colorScheme.primary,
+                size: 6.w,
+              ),
+              title: const Text('Record Payment'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.pushNamed(context, '/make-payment');
+              },
+            ),
+            ListTile(
+              leading: CustomIconWidget(
+                iconName: 'event',
+                color: Theme.of(context).colorScheme.primary,
+                size: 6.w,
+              ),
+              title: const Text('Schedule Meeting'),
+              onTap: () {
+                Navigator.pop(context);
+                _showScheduleMeetingDialog();
+              },
+            ),
+            ListTile(
+              leading: CustomIconWidget(
+                iconName: 'share',
+                color: Theme.of(context).colorScheme.primary,
+                size: 6.w,
+              ),
+              title: const Text('Share Group'),
+              onTap: () {
+                Navigator.pop(context);
+                _shareGroup();
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   void _showAddMemberDialog() {
     showDialog(
       context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text('Add Member'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Member Name',
-                    hintText: 'Enter member name',
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Phone Number',
-                    hintText: 'Enter phone number',
-                  ),
-                  keyboardType: TextInputType.phone,
-                ),
-              ],
+      builder: (context) => AlertDialog(
+        title: const Text('Add Member'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              decoration: const InputDecoration(
+                labelText: 'Member Name',
+                hintText: 'Enter member name',
+              ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
+            SizedBox(height: 2.h),
+            TextField(
+              decoration: const InputDecoration(
+                labelText: 'Phone Number',
+                hintText: 'Enter phone number',
               ),
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Member invitation sent')),
-                  );
-                },
-                child: const Text('Send Invite'),
-              ),
-            ],
+              keyboardType: TextInputType.phone,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
           ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Member invitation sent')),
+              );
+            },
+            child: const Text('Send Invite'),
+          ),
+        ],
+      ),
     );
   }
 
   void _showScheduleMeetingDialog() {
     showDialog(
       context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text('Schedule Meeting'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Meeting Title',
-                    hintText: 'Enter meeting title',
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Location',
-                    hintText: 'Enter meeting location',
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Date & Time',
-                    hintText: 'Select date and time',
-                  ),
-                  readOnly: true,
-                  onTap: () async {
-                    final date = await showDatePicker(
-                      context: context,
-                      initialDate: DateTime.now(),
-                      firstDate: DateTime.now(),
-                      lastDate: DateTime.now().add(const Duration(days: 365)),
-                    );
-                    if (date != null && mounted) {
-                      final time = await showTimePicker(
-                        context: context,
-                        initialTime: TimeOfDay.now(),
-                      );
-                    }
-                  },
-                ),
-              ],
+      builder: (context) => AlertDialog(
+        title: const Text('Schedule Meeting'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              decoration: const InputDecoration(
+                labelText: 'Meeting Title',
+                hintText: 'Enter meeting title',
+              ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
+            SizedBox(height: 2.h),
+            TextField(
+              decoration: const InputDecoration(
+                labelText: 'Location',
+                hintText: 'Enter meeting location',
               ),
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Meeting scheduled successfully'),
-                    ),
+            ),
+            SizedBox(height: 2.h),
+            TextField(
+              decoration: const InputDecoration(
+                labelText: 'Date & Time',
+                hintText: 'Select date and time',
+              ),
+              readOnly: true,
+              onTap: () async {
+                final date = await showDatePicker(
+                  context: context,
+                  initialDate: DateTime.now(),
+                  firstDate: DateTime.now(),
+                  lastDate: DateTime.now().add(const Duration(days: 365)),
+                );
+                if (date != null && mounted) {
+                  final time = await showTimePicker(
+                    context: context,
+                    initialTime: TimeOfDay.now(),
                   );
-                },
-                child: const Text('Schedule'),
-              ),
-            ],
+                }
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
           ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Meeting scheduled successfully'),
+                ),
+              );
+            },
+            child: const Text('Schedule'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -427,14 +376,13 @@ class _GroupDetailsState extends State<GroupDetails>
       appBar: CustomAppBar(
         title: _groupDetails?.name ?? 'Loading...',
         variant: CustomAppBarVariant.withBackButton,
-        onBackPressed:
-            () => Navigator.pushReplacementNamed(context, '/dashboard-home'),
+        onBackPressed: () =>
+            Navigator.pushReplacementNamed(context, '/dashboard-home'),
         actions: [
           IconButton(
             icon: CustomIconWidget(
               iconName: 'more_vert',
-              color:
-                  theme.appBarTheme.foregroundColor ??
+              color: theme.appBarTheme.foregroundColor ??
                   theme.colorScheme.onPrimary,
               size: 6.w,
             ),
@@ -442,48 +390,48 @@ class _GroupDetailsState extends State<GroupDetails>
           ),
         ],
       ),
-      body:
-          _isLoading
+      body: !_hasValidGroupId
+          ? _buildEmptyState(theme)
+          : _isLoading
               ? const Center(child: CircularProgressIndicator())
               : Column(
-                children: [
-                  Container(
-                    color: theme.cardColor,
-                    child: TabBar(
-                      controller: _tabController,
-                      isScrollable: true,
-                      tabs: const [
-                        Tab(text: 'Overview'),
-                        Tab(text: 'Members'),
-                        Tab(text: 'Payments'),
-                        Tab(text: 'Meetings'),
-                        Tab(text: 'Chat'),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: RefreshIndicator(
-                      onRefresh: _handleRefresh,
-                      child: TabBarView(
+                  children: [
+                    Container(
+                      color: theme.cardColor,
+                      child: TabBar(
                         controller: _tabController,
-                        children: [
-                          _buildOverviewTab(),
-                          _buildMembersTab(),
-                          _buildPaymentsTab(),
-                          _buildMeetingsTab(),
-                          _buildChatTab(),
+                        isScrollable: true,
+                        tabs: const [
+                          Tab(text: 'Overview'),
+                          Tab(text: 'Members'),
+                          Tab(text: 'Payments'),
+                          Tab(text: 'Meetings'),
+                          Tab(text: 'Chat'),
                         ],
                       ),
                     ),
-                  ),
-                ],
-              ),
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: _handleRefresh,
+                        child: TabBarView(
+                          controller: _tabController,
+                          children: [
+                            _buildOverviewTab(),
+                            _buildMembersTab(),
+                            _buildPaymentsTab(),
+                            _buildMeetingsTab(),
+                            _buildChatTab(),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showContextMenu,
         child: CustomIconWidget(
           iconName: 'add',
-          color:
-              theme.floatingActionButtonTheme.foregroundColor ??
+          color: theme.floatingActionButtonTheme.foregroundColor ??
               theme.colorScheme.onPrimary,
           size: 7.w,
         ),
@@ -499,20 +447,87 @@ class _GroupDetailsState extends State<GroupDetails>
     );
   }
 
+  Widget _buildEmptyState(ThemeData theme) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(8.w),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CustomIconWidget(
+              iconName: 'groups_outlined',
+              size: 20.w,
+              color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+            ),
+            SizedBox(height: 3.h),
+            Text(
+              'No Group Selected',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurface,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: 2.h),
+            Text(
+              'Please select a group from your dashboard to view its details.',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: 4.h),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.pushReplacementNamed(context, '/dashboard-home');
+              },
+              icon: CustomIconWidget(
+                iconName: 'dashboard',
+                size: 5.w,
+                color: theme.colorScheme.onPrimary,
+              ),
+              label: const Text('Go to Dashboard'),
+              style: ElevatedButton.styleFrom(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 8.w,
+                  vertical: 2.h,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildOverviewTab() {
     final theme = Theme.of(context);
 
-    // Use fallback data if Supabase data not loaded
-    final statsData =
-        _financialStats ??
-        {
-          'total_contributions': 245000.0,
-          'net_savings': 230000.0,
-          'completion_rate': 68.5,
-          'target_amount': 500000.0,
-          'total_members': 12,
-          'total_payouts': 50000.0,
-        };
+    // Show loading or error state if no financial stats
+    if (_financialStats == null) {
+      return Center(
+        child: _isLoading
+            ? const CircularProgressIndicator()
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 48, color: Colors.grey),
+                  SizedBox(height: 16),
+                  Text(
+                    'Unable to load group statistics',
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                  SizedBox(height: 8),
+                  ElevatedButton(
+                    onPressed: _loadGroupDetails,
+                    child: Text('Retry'),
+                  ),
+                ],
+              ),
+      );
+    }
+
+    final statsData = _financialStats!;
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(4.w),
@@ -712,7 +727,8 @@ class _GroupDetailsState extends State<GroupDetails>
     final theme = Theme.of(context);
 
     // Use mock data if Supabase members not loaded
-    final displayMembers = _members.isEmpty ? _mockMembers : _members;
+    // Use real members data only - no fallback
+    final displayMembers = _members;
 
     return Column(
       children: [
@@ -784,33 +800,32 @@ class _GroupDetailsState extends State<GroupDetails>
                   onRemove: () {
                     showDialog(
                       context: context,
-                      builder:
-                          (context) => AlertDialog(
-                            title: const Text('Remove Member'),
-                            content: Text(
-                              'Are you sure you want to remove ${member['name']} from the group?',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context),
-                                child: const Text('Cancel'),
-                              ),
-                              ElevatedButton(
-                                onPressed: () {
-                                  Navigator.pop(context);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Member removed'),
-                                    ),
-                                  );
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: theme.colorScheme.error,
-                                ),
-                                child: const Text('Remove'),
-                              ),
-                            ],
+                      builder: (context) => AlertDialog(
+                        title: const Text('Remove Member'),
+                        content: Text(
+                          'Are you sure you want to remove ${member['name']} from the group?',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Cancel'),
                           ),
+                          ElevatedButton(
+                            onPressed: () {
+                              Navigator.pop(context);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Member removed'),
+                                ),
+                              );
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: theme.colorScheme.error,
+                            ),
+                            child: const Text('Remove'),
+                          ),
+                        ],
+                      ),
                     );
                   },
                 ),
@@ -836,23 +851,10 @@ class _GroupDetailsState extends State<GroupDetails>
           ),
           SizedBox(height: 2.h),
           ContributionCalendar(
-            contributionData: _mockContributionData,
+            // TODO: Load real contribution data from database
+            contributionData: {}, // Empty until real data is loaded
             onDaySelected: (date) {
-              final status =
-                  _mockContributionData[DateTime(
-                    date.year,
-                    date.month,
-                    date.day,
-                  )];
-              if (status != null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Contribution status: ${status.toUpperCase()}',
-                    ),
-                  ),
-                );
-              }
+              // No action for now
             },
           ),
           SizedBox(height: 3.h),
@@ -888,24 +890,29 @@ class _GroupDetailsState extends State<GroupDetails>
             textAlign: TextAlign.center,
           ),
           SizedBox(height: 2.h),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _mockMeetings.length,
-            separatorBuilder: (_, __) => SizedBox(height: 2.h),
-            itemBuilder: (context, index) {
-              return MeetingCard(
-                meeting: _mockMeetings[index],
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Opening ${_mockMeetings[index]['title']}'),
-                    ),
-                  );
-                },
-              );
-            },
-          ),
+          // Show empty state if no meetings
+          if (_members.isEmpty)
+            Center(
+              child: Padding(
+                padding: EdgeInsets.all(4.w),
+                child: Text(
+                  'No upcoming meetings scheduled',
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ),
+            )
+          else
+            ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: 0, // TODO: Load real meetings from database
+              itemBuilder: (context, index) {
+                return MeetingCard(
+                  meeting: {}, // Placeholder for real meeting data
+                  onTap: () {}, // No action for now
+                );
+              },
+            ),
           SizedBox(height: 2.h),
           OutlinedButton.icon(
             onPressed: _showScheduleMeetingDialog,
