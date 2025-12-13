@@ -13,9 +13,10 @@ import '../presentation/esg_investment_portfolio/esg_investment_portfolio.dart';
 import '../presentation/financial_planning_center/financial_planning_center.dart';
 import '../presentation/forgot_password/forgot_password.dart';
 import '../presentation/group_details/group_details.dart';
-import '../presentation/groups_navigator/groups_navigator.dart';
+import '../presentation/groups_list/groups_list_screen.dart';
 import '../presentation/investment_portfolio_manager/investment_portfolio_manager.dart';
 import '../presentation/make_payment/make_payment.dart';
+import '../presentation/otp_verification/otp_verification_screen.dart';
 import '../presentation/professional_dashboard_home/professional_dashboard_home.dart';
 import '../presentation/security_compliance_hub/security_compliance_hub.dart';
 import '../presentation/sign_in_flow/sign_in_flow.dart';
@@ -44,6 +45,7 @@ class AppRoutes {
   static const String financialReports = '/financial-reports';
   static const String onboardingTutorial = '/onboarding-tutorial';
   static const String superAdminDashboard = '/super-admin-dashboard';
+  static const String otpVerification = '/otp-verification';
   static const String esgInvestmentPortfolio = '/esg-investment-portfolio';
   static const String taxOptimizationCenter = '/tax-optimization-center';
   static const String securityComplianceHub = '/security-compliance-hub';
@@ -86,7 +88,7 @@ class AppRoutes {
 
           return GroupDetails(groupId: groupId ?? '');
         },
-        groups: (context) => const GroupsNavigator(),
+        groups: (context) => const GroupsListScreen(),
         createGroup: (context) => const CreateGroup(),
         dashboardHome: (context) => const DashboardHome(),
         groupChat: (context) {
@@ -107,6 +109,15 @@ class AppRoutes {
         },
         onboardingTutorial: (context) => const OnboardingTutorialScreen(),
         superAdminDashboard: (context) => const SuperAdminDashboardScreen(),
+        otpVerification: (context) {
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
+          return OTPVerificationScreen(
+            phoneNumber: args['phoneNumber'] as String,
+            fullName: args['fullName'] as String,
+            isSignUp: args['isSignUp'] as bool? ?? true,
+          );
+        },
         esgInvestmentPortfolio: (context) => const EsgInvestmentPortfolio(),
         taxOptimizationCenter: (context) => const TaxOptimizationCenter(),
         securityComplianceHub: (context) => const SecurityComplianceHub(),
