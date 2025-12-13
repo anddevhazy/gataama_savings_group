@@ -47,9 +47,10 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen>
 
       final usersResponse =
           await client.from('user_profiles').select('id').count();
-      final groupsResponse = await client.from('groups').select('id').count();
+      final groupsResponse =
+          await client.from('savings_groups').select('id').count();
       final activeGroupsResponse = await client
-          .from('groups')
+          .from('savings_groups')
           .select('id')
           .eq('status', 'active')
           .count();
@@ -60,10 +61,11 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen>
       for (var contribution in contributionsResponse) {
         totalVolume += (contribution['amount'] ?? 0.0);
       }
-    
+
       final groupsData = await client
-          .from('groups')
-          .select('*, user_profiles!groups_admin_id_fkey(full_name, email)')
+          .from('savings_groups')
+          .select(
+              '*, user_profiles!savings_groups_created_by_fkey(full_name, email)')
           .order('created_at', ascending: false)
           .limit(20);
 
@@ -97,7 +99,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen>
   Future<void> _suspendGroup(String groupId) async {
     try {
       await SupabaseService.instance.client
-          .from('groups')
+          .from('savings_groups')
           .update({'status': 'paused'}).eq('id', groupId);
 
       if (mounted) {

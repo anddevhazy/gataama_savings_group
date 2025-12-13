@@ -6,12 +6,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_export.dart';
 import '../../models/savings_group.dart';
 import '../../services/groups_service.dart';
+import '../../services/meetings_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_bottom_bar.dart';
 import './widgets/admin_action_button.dart';
 import './widgets/contribution_calendar.dart';
 import './widgets/group_stats_card.dart';
-import './widgets/meeting_card.dart';
 import './widgets/member_list_item.dart';
 
 class GroupDetails extends StatefulWidget {
@@ -27,6 +27,7 @@ class _GroupDetailsState extends State<GroupDetails>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final _groupsService = GroupsService();
+  final _meetingsService = MeetingsService.instance;
 
   bool _isRefreshing = false;
   bool _isAdmin = false;
@@ -38,6 +39,7 @@ class _GroupDetailsState extends State<GroupDetails>
   SavingsGroup? _groupDetails;
   List<Map<String, dynamic>> _members = [];
   Map<String, dynamic>? _financialStats;
+  List<Map<String, dynamic>> _meetings = [];
 
   @override
   void initState() {
@@ -58,6 +60,7 @@ class _GroupDetailsState extends State<GroupDetails>
     } else {
       _loadGroupDetails();
       _loadMembershipStatus();
+      _loadMeetings();
     }
 
     _tabController = TabController(length: 5, vsync: this);
@@ -139,6 +142,21 @@ class _GroupDetailsState extends State<GroupDetails>
       setState(() {
         _membershipFeePaid = response['membership_fee_paid'] as bool? ?? false;
         _totalShares = response['total_shares'] as int? ?? 0;
+      });
+    } catch (e) {
+      // Handle error silently
+    }
+  }
+
+  Future<void> _loadMeetings() async {
+    try {
+      final meetings = await _meetingsService.getUpcomingMeetings(
+        groupId: widget.groupId,
+        limit: 10,
+      );
+
+      setState(() {
+        _meetings = meetings;
       });
     } catch (e) {
       // Handle error silently
@@ -270,67 +288,168 @@ class _GroupDetailsState extends State<GroupDetails>
   }
 
   void _showScheduleMeetingDialog() {
+    final titleController = TextEditingController();
+    final locationController = TextEditingController();
+    final descriptionController = TextEditingController();
+    DateTime? selectedDate;
+    TimeOfDay? selectedTime;
+    final dateTimeController = TextEditingController();
+
+    // Capture scaffold messenger before showing dialog
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Schedule Meeting'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              decoration: const InputDecoration(
-                labelText: 'Meeting Title',
-                hintText: 'Enter meeting title',
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) {
+          return AlertDialog(
+            title: const Text('Schedule Meeting'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: titleController,
+                    decoration: const InputDecoration(
+                      labelText: 'Meeting Title',
+                      hintText: 'Enter meeting title',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  TextField(
+                    controller: descriptionController,
+                    decoration: const InputDecoration(
+                      labelText: 'Description (Optional)',
+                      hintText: 'Enter meeting description',
+                      border: OutlineInputBorder(),
+                    ),
+                    maxLines: 2,
+                  ),
+                  SizedBox(height: 2.h),
+                  TextField(
+                    controller: locationController,
+                    decoration: const InputDecoration(
+                      labelText: 'Location',
+                      hintText: 'Enter meeting location',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  TextField(
+                    controller: dateTimeController,
+                    decoration: const InputDecoration(
+                      labelText: 'Date & Time',
+                      hintText: 'Select date and time',
+                      border: OutlineInputBorder(),
+                      suffixIcon: Icon(Icons.calendar_today),
+                    ),
+                    readOnly: true,
+                    onTap: () async {
+                      final date = await showDatePicker(
+                        context: context,
+                        initialDate: DateTime.now(),
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime.now().add(const Duration(days: 365)),
+                      );
+                      if (date != null && mounted) {
+                        final time = await showTimePicker(
+                          context: context,
+                          initialTime: TimeOfDay.now(),
+                        );
+                        if (time != null) {
+                          setState(() {
+                            selectedDate = date;
+                            selectedTime = time;
+                            dateTimeController.text =
+                                '${date.day}/${date.month}/${date.year} at ${time.format(context)}';
+                          });
+                        }
+                      }
+                    },
+                  ),
+                ],
               ),
             ),
-            SizedBox(height: 2.h),
-            TextField(
-              decoration: const InputDecoration(
-                labelText: 'Location',
-                hintText: 'Enter meeting location',
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
               ),
-            ),
-            SizedBox(height: 2.h),
-            TextField(
-              decoration: const InputDecoration(
-                labelText: 'Date & Time',
-                hintText: 'Select date and time',
-              ),
-              readOnly: true,
-              onTap: () async {
-                final date = await showDatePicker(
-                  context: context,
-                  initialDate: DateTime.now(),
-                  firstDate: DateTime.now(),
-                  lastDate: DateTime.now().add(const Duration(days: 365)),
-                );
-                if (date != null && mounted) {
-                  final time = await showTimePicker(
-                    context: context,
-                    initialTime: TimeOfDay.now(),
+              ElevatedButton(
+                onPressed: () async {
+                  // Validation
+                  if (titleController.text.trim().isEmpty) {
+                    scaffoldMessenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('Please enter a meeting title'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                    return;
+                  }
+
+                  if (selectedDate == null || selectedTime == null) {
+                    scaffoldMessenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('Please select date and time'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                    return;
+                  }
+
+                  final meetingDateTime = DateTime(
+                    selectedDate!.year,
+                    selectedDate!.month,
+                    selectedDate!.day,
+                    selectedTime!.hour,
+                    selectedTime!.minute,
                   );
-                }
-              },
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Meeting scheduled successfully'),
-                ),
-              );
-            },
-            child: const Text('Schedule'),
-          ),
-        ],
+
+                  // Close dialog first
+                  Navigator.pop(dialogContext);
+
+                  try {
+                    await _meetingsService.scheduleMeeting(
+                      groupId: widget.groupId,
+                      title: titleController.text.trim(),
+                      description: descriptionController.text.trim().isEmpty
+                          ? null
+                          : descriptionController.text.trim(),
+                      location: locationController.text.trim().isEmpty
+                          ? null
+                          : locationController.text.trim(),
+                      meetingDate: meetingDateTime,
+                    );
+
+                    // Reload meetings
+                    await _loadMeetings();
+
+                    if (mounted) {
+                      scaffoldMessenger.showSnackBar(
+                        const SnackBar(
+                          content: Text('Meeting scheduled successfully!'),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      scaffoldMessenger.showSnackBar(
+                        SnackBar(
+                          content: Text('Failed to schedule meeting: $e'),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                    }
+                  }
+                },
+                child: const Text('Schedule'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -890,26 +1009,156 @@ class _GroupDetailsState extends State<GroupDetails>
             textAlign: TextAlign.center,
           ),
           SizedBox(height: 2.h),
-          // Show empty state if no meetings
-          if (_members.isEmpty)
+          // Show meetings list or empty state
+          if (_meetings.isEmpty)
             Center(
               child: Padding(
-                padding: EdgeInsets.all(4.w),
-                child: Text(
-                  'No upcoming meetings scheduled',
-                  style: Theme.of(context).textTheme.bodyLarge,
+                padding: EdgeInsets.symmetric(vertical: 4.h),
+                child: Column(
+                  children: [
+                    CustomIconWidget(
+                      iconName: 'event_busy',
+                      size: 15.w,
+                      color:
+                          theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      'No upcoming meetings scheduled',
+                      style: theme.textTheme.bodyLarge,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
               ),
             )
           else
-            ListView.builder(
+            ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: 0, // TODO: Load real meetings from database
+              itemCount: _meetings.length,
+              separatorBuilder: (context, index) => SizedBox(height: 2.h),
               itemBuilder: (context, index) {
-                return MeetingCard(
-                  meeting: {}, // Placeholder for real meeting data
-                  onTap: () {}, // No action for now
+                final meeting = _meetings[index];
+                final meetingDate = DateTime.parse(meeting['meeting_date']);
+                final now = DateTime.now();
+                final daysUntil = meetingDate.difference(now).inDays;
+
+                return Card(
+                  elevation: 2,
+                  child: Padding(
+                    padding: EdgeInsets.all(4.w),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(2.w),
+                              decoration: BoxDecoration(
+                                color: theme.primaryColor.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                Icons.event,
+                                color: theme.primaryColor,
+                                size: 6.w,
+                              ),
+                            ),
+                            SizedBox(width: 3.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    meeting['title'],
+                                    style:
+                                        theme.textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  SizedBox(height: 0.5.h),
+                                  Text(
+                                    'Organized by ${meeting['creator_name']}',
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (meeting['description'] != null) ...[
+                          SizedBox(height: 2.h),
+                          Text(
+                            meeting['description'],
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ],
+                        SizedBox(height: 2.h),
+                        Row(
+                          children: [
+                            Icon(Icons.calendar_today,
+                                size: 4.w, color: Colors.grey),
+                            SizedBox(width: 2.w),
+                            Text(
+                              '${meetingDate.day}/${meetingDate.month}/${meetingDate.year}',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                            SizedBox(width: 4.w),
+                            Icon(Icons.access_time,
+                                size: 4.w, color: Colors.grey),
+                            SizedBox(width: 2.w),
+                            Text(
+                              '${meetingDate.hour.toString().padLeft(2, '0')}:${meetingDate.minute.toString().padLeft(2, '0')}',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                        if (meeting['location'] != null) ...[
+                          SizedBox(height: 1.h),
+                          Row(
+                            children: [
+                              Icon(Icons.location_on,
+                                  size: 4.w, color: Colors.grey),
+                              SizedBox(width: 2.w),
+                              Expanded(
+                                child: Text(
+                                  meeting['location'],
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        SizedBox(height: 2.h),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 3.w,
+                            vertical: 1.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: daysUntil == 0
+                                ? Colors.green.withOpacity(0.1)
+                                : theme.primaryColor.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            daysUntil == 0
+                                ? 'Today'
+                                : daysUntil == 1
+                                    ? 'Tomorrow'
+                                    : 'In $daysUntil days',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: daysUntil == 0
+                                  ? Colors.green
+                                  : theme.primaryColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 );
               },
             ),

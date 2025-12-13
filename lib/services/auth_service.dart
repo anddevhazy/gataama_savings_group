@@ -50,6 +50,66 @@ class AuthService {
     }
   }
 
+  /// Sign up new user with phone number
+  /// Sends OTP to the provided phone number for verification
+  Future<void> signUpWithPhone({
+    required String phoneNumber,
+    required String fullName,
+  }) async {
+    try {
+      // Send OTP to phone number
+      await _client.auth.signInWithOtp(
+        phone: phoneNumber,
+        data: {
+          'full_name': fullName,
+        },
+      );
+    } catch (error) {
+      throw Exception('Phone signup failed: $error');
+    }
+  }
+
+  /// Verify OTP and complete phone authentication
+  /// Creates user profile automatically on successful verification
+  Future<AuthResponse> verifyOTP({
+    required String phoneNumber,
+    required String otp,
+  }) async {
+    try {
+      final response = await _client.auth.verifyOTP(
+        phone: phoneNumber,
+        token: otp,
+        type: OtpType.sms,
+      );
+
+      return response;
+    } catch (error) {
+      throw Exception('OTP verification failed: $error');
+    }
+  }
+
+  /// Resend OTP to phone number
+  Future<void> resendOTP({required String phoneNumber}) async {
+    try {
+      await _client.auth.signInWithOtp(
+        phone: phoneNumber,
+      );
+    } catch (error) {
+      throw Exception('Failed to resend OTP: $error');
+    }
+  }
+
+  /// Sign in with phone number (sends OTP)
+  Future<void> signInWithPhone({required String phoneNumber}) async {
+    try {
+      await _client.auth.signInWithOtp(
+        phone: phoneNumber,
+      );
+    } catch (error) {
+      throw Exception('Phone signin failed: $error');
+    }
+  }
+
   /// Sign in existing user with email and password
   Future<AuthResponse> signIn({
     required String email,
