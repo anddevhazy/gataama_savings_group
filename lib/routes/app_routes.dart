@@ -13,10 +13,10 @@ import '../presentation/esg_investment_portfolio/esg_investment_portfolio.dart';
 import '../presentation/financial_planning_center/financial_planning_center.dart';
 import '../presentation/forgot_password/forgot_password.dart';
 import '../presentation/group_details/group_details.dart';
-import '../presentation/groups_list/groups_list_screen.dart';
 import '../presentation/investment_portfolio_manager/investment_portfolio_manager.dart';
+import '../presentation/loan_calculator_management/loan_calculator_management.dart';
 import '../presentation/make_payment/make_payment.dart';
-import '../presentation/otp_verification/otp_verification_screen.dart';
+import '../presentation/monthly_financial_statement/monthly_financial_statement.dart';
 import '../presentation/professional_dashboard_home/professional_dashboard_home.dart';
 import '../presentation/security_compliance_hub/security_compliance_hub.dart';
 import '../presentation/sign_in_flow/sign_in_flow.dart';
@@ -38,14 +38,12 @@ class AppRoutes {
   static const String makePayment = '/make-payment';
   static const String userProfile = '/user-profile';
   static const String groupDetails = '/group-details';
-  static const String groups = '/groups';
   static const String createGroup = '/create-group';
   static const String dashboardHome = '/dashboard-home';
   static const String groupChat = '/group-chat';
   static const String financialReports = '/financial-reports';
   static const String onboardingTutorial = '/onboarding-tutorial';
   static const String superAdminDashboard = '/super-admin-dashboard';
-  static const String otpVerification = '/otp-verification';
   static const String esgInvestmentPortfolio = '/esg-investment-portfolio';
   static const String taxOptimizationCenter = '/tax-optimization-center';
   static const String securityComplianceHub = '/security-compliance-hub';
@@ -59,77 +57,56 @@ class AppRoutes {
       '/professional-dashboard-home';
   static const String investmentPortfolioManager =
       '/investment-portfolio-manager';
+  static const String loanCalculatorManagement = '/loan-calculator-management';
+  static const String monthlyFinancialStatement =
+      '/monthly-financial-statement';
 
   static Map<String, WidgetBuilder> get routes => {
-        initial: (context) => const AuthenticationWelcome(),
-        authenticationWelcome: (context) => const AuthenticationWelcome(),
-        signInFlow: (context) => const SignInFlow(),
-        signUpFlow: (context) => const SignUpFlow(),
-        signIn: (context) => const SignIn(),
-        signUp: (context) => const SignUp(),
-        forgotPassword: (context) => const ForgotPassword(),
-        makePayment: (context) => const MakePayment(),
-        userProfile: (context) => const UserProfile(),
-        groupDetails: (context) {
-          print('🔍 [AppRoutes] Navigating to groupDetails route');
-          final args = ModalRoute.of(context)!.settings.arguments;
-          print('📋 [AppRoutes] Raw arguments: $args');
-          print('📊 [AppRoutes] Arguments type: ${args.runtimeType}');
-
-          final groupId = args as String?;
-          print('🆔 [AppRoutes] Extracted groupId: "$groupId"');
-
-          if (groupId == null || groupId.isEmpty) {
-            print('❌ [AppRoutes] ERROR: GroupId is null or empty!');
-            print('⚠️ [AppRoutes] This will cause UUID validation error');
-            print(
-                '🔙 [AppRoutes] Defaulting to empty string (will show error in GroupDetails)');
-          }
-
-          return GroupDetails(groupId: groupId ?? '');
-        },
-        groups: (context) => const GroupsListScreen(),
-        createGroup: (context) => const CreateGroup(),
-        dashboardHome: (context) => const DashboardHome(),
-        groupChat: (context) {
-          final args =
-              ModalRoute.of(context)!.settings.arguments as Map<String, String>;
-          return GroupChatScreen(
-            groupId: args['groupId']!,
-            groupName: args['groupName']!,
-          );
-        },
-        financialReports: (context) {
-          final args =
-              ModalRoute.of(context)!.settings.arguments as Map<String, String>;
-          return FinancialReportsScreen(
-            groupId: args['groupId']!,
-            groupName: args['groupName']!,
-          );
-        },
-        onboardingTutorial: (context) => const OnboardingTutorialScreen(),
-        superAdminDashboard: (context) => const SuperAdminDashboardScreen(),
-        otpVerification: (context) {
-          final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>;
-          return OTPVerificationScreen(
-            phoneNumber: args['phoneNumber'] as String,
-            fullName: args['fullName'] as String,
-            isSignUp: args['isSignUp'] as bool? ?? true,
-          );
-        },
-        esgInvestmentPortfolio: (context) => const EsgInvestmentPortfolio(),
-        taxOptimizationCenter: (context) => const TaxOptimizationCenter(),
-        securityComplianceHub: (context) => const SecurityComplianceHub(),
-        biometricAuthenticationSetup: (context) =>
-            const BiometricAuthenticationSetup(),
-        aiRoboAdvisoryDashboard: (context) => const AiRoboAdvisoryDashboard(),
-        unifiedAccountManagementHub: (context) =>
-            const UnifiedAccountManagementHub(),
-        financialPlanningCenter: (context) => const FinancialPlanningCenter(),
-        professionalDashboardHome: (context) =>
-            const ProfessionalDashboardHome(),
-        investmentPortfolioManager: (context) =>
-            const InvestmentPortfolioManager(),
-      };
+    initial: (context) => const AuthenticationWelcome(),
+    authenticationWelcome: (context) => const AuthenticationWelcome(),
+    signInFlow: (context) => const SignInFlow(),
+    signUpFlow: (context) => const SignUpFlow(),
+    signIn: (context) => const SignIn(),
+    signUp: (context) => const SignUp(),
+    forgotPassword: (context) => const ForgotPassword(),
+    makePayment: (context) => const MakePayment(),
+    userProfile: (context) => const UserProfile(),
+    groupDetails: (context) {
+      final args = ModalRoute.of(context)!.settings.arguments as String?;
+      return GroupDetails(groupId: args ?? '');
+    },
+    createGroup: (context) => const CreateGroup(),
+    dashboardHome: (context) => const DashboardHome(),
+    groupChat: (context) {
+      final args =
+          ModalRoute.of(context)!.settings.arguments as Map<String, String>;
+      return GroupChatScreen(
+        groupId: args['groupId']!,
+        groupName: args['groupName']!,
+      );
+    },
+    financialReports: (context) {
+      final args =
+          ModalRoute.of(context)!.settings.arguments as Map<String, String>;
+      return FinancialReportsScreen(
+        groupId: args['groupId']!,
+        groupName: args['groupName']!,
+      );
+    },
+    onboardingTutorial: (context) => const OnboardingTutorialScreen(),
+    superAdminDashboard: (context) => const SuperAdminDashboardScreen(),
+    esgInvestmentPortfolio: (context) => const EsgInvestmentPortfolio(),
+    taxOptimizationCenter: (context) => const TaxOptimizationCenter(),
+    securityComplianceHub: (context) => const SecurityComplianceHub(),
+    biometricAuthenticationSetup:
+        (context) => const BiometricAuthenticationSetup(),
+    aiRoboAdvisoryDashboard: (context) => const AiRoboAdvisoryDashboard(),
+    unifiedAccountManagementHub:
+        (context) => const UnifiedAccountManagementHub(),
+    financialPlanningCenter: (context) => const FinancialPlanningCenter(),
+    professionalDashboardHome: (context) => const ProfessionalDashboardHome(),
+    investmentPortfolioManager: (context) => const InvestmentPortfolioManager(),
+    loanCalculatorManagement: (context) => const LoanCalculatorManagement(),
+    monthlyFinancialStatement: (context) => const MonthlyFinancialStatement(),
+  };
 }

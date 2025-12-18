@@ -135,6 +135,14 @@ class CurrencyConstants {
   // Get default currency
   static Currency getDefaultCurrency() => ugandanShilling;
 
+  // Format UGX specifically (commonly used method)
+  static String formatUGX(double amount) {
+    return 'USh ${amount.toStringAsFixed(2).replaceAllMapped(
+          RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]},',
+        )}';
+  }
+
   // Format amount with currency
   static String formatAmount(double amount, String currencyCode) {
     final currency = getCurrencyByCode(currencyCode);

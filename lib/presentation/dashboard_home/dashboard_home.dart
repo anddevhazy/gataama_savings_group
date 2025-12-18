@@ -3,10 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:sizer/sizer.dart';
 
+
 import '../../core/app_export.dart';
-import '../../models/savings_group.dart';
-import '../../models/transaction.dart';
-import '../../services/groups_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_bottom_bar.dart';
 import './widgets/activity_item_widget.dart';
@@ -25,21 +23,80 @@ class DashboardHome extends StatefulWidget {
 
 class _DashboardHomeState extends State<DashboardHome> {
   bool _isPrivacyEnabled = false;
-  bool _isLoading = true;
+  bool _isLoading = false;
   final ScrollController _scrollController = ScrollController();
 
-  // Services
-  final _groupsService = GroupsService();
+  // Mock data for groups
+  final List<Map<String, dynamic>> _groups = [
+    {
+      'id': 1,
+      'name': 'Family Savings Circle',
+      'memberCount': 12,
+      'currentAmount': '\$4,250',
+      'targetAmount': '\$10,000',
+      'nextContribution': 'Dec 1, 2025',
+    },
+    {
+      'id': 2,
+      'name': 'Business Investment Club',
+      'memberCount': 8,
+      'currentAmount': '\$8,500',
+      'targetAmount': '\$15,000',
+      'nextContribution': 'Nov 28, 2025',
+    },
+    {
+      'id': 3,
+      'name': 'Community Development Fund',
+      'memberCount': 25,
+      'currentAmount': '\$12,750',
+      'targetAmount': '\$20,000',
+      'nextContribution': 'Dec 5, 2025',
+    },
+  ];
 
-  // Dynamic data from database
-  List<SavingsGroup> _groups = [];
-  List<Map<String, dynamic>> _activities = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadDashboardData();
-  }
+  // Mock data for recent activities
+  final List<Map<String, dynamic>> _activities = [
+    {
+      'id': 1,
+      'type': 'contribution',
+      'title': 'Sarah Johnson contributed',
+      'description': 'Family Savings Circle - Monthly contribution',
+      'timestamp': '2 hours ago',
+      'amount': '+\$250',
+    },
+    {
+      'id': 2,
+      'type': 'meeting',
+      'title': 'Upcoming meeting scheduled',
+      'description': 'Business Investment Club - Quarterly review',
+      'timestamp': '5 hours ago',
+      'amount': null,
+    },
+    {
+      'id': 3,
+      'type': 'loan',
+      'title': 'Loan request approved',
+      'description': 'Michael Chen - Emergency fund loan',
+      'timestamp': '1 day ago',
+      'amount': '-\$500',
+    },
+    {
+      'id': 4,
+      'type': 'member',
+      'title': 'New member joined',
+      'description': 'Emma Davis joined Community Development Fund',
+      'timestamp': '2 days ago',
+      'amount': null,
+    },
+    {
+      'id': 5,
+      'type': 'contribution',
+      'title': 'David Martinez contributed',
+      'description': 'Business Investment Club - Monthly contribution',
+      'timestamp': '3 days ago',
+      'amount': '+\$400',
+    },
+  ];
 
   @override
   void dispose() {
@@ -47,128 +104,13 @@ class _DashboardHomeState extends State<DashboardHome> {
     super.dispose();
   }
 
-  Future<void> _loadDashboardData() async {
-    try {
-      setState(() {
-        _isLoading = true;
-      });
-
-      // Load user's groups
-      final groups = await _groupsService.getUserGroups();
-
-      // Load recent activities (transactions) from all groups
-      List<Map<String, dynamic>> allActivities = [];
-      for (var group in groups.take(3)) {
-        // Get activities from first 3 groups
-        try {
-          final transactions = await _groupsService.getGroupTransactions(
-            group.id,
-          );
-
-          for (var txn in transactions.take(2)) {
-            // Take 2 recent from each
-            allActivities.add({
-              'id': txn.id,
-              'type': txn.transactionType,
-              'title': _getActivityTitle(txn),
-              'description': _getActivityDescription(txn, group.name),
-              'timestamp': _getRelativeTime(txn.transactionDate),
-              'amount': _formatAmount(txn.amount, txn.transactionType),
-            });
-          }
-        } catch (e) {
-          // Skip errors for individual groups
-          continue;
-        }
-      }
-
-      // Sort by most recent
-      allActivities
-          .sort((a, b) => (b['id'] as String).compareTo(a['id'] as String));
-
-      setState(() {
-        _groups = groups;
-        _activities = allActivities.take(5).toList();
-        _isLoading = false;
-      });
-    } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error loading dashboard: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
-  String _getActivityTitle(Transaction txn) {
-    switch (txn.transactionType) {
-      case 'contribution':
-        return 'Contribution received';
-      case 'payout':
-        return 'Payout processed';
-      case 'penalty':
-        return 'Penalty applied';
-      default:
-        return 'Transaction completed';
-    }
-  }
-
-  String _getActivityDescription(Transaction txn, String groupName) {
-    return '$groupName - ${txn.description ?? txn.transactionType}';
-  }
-
-  String _getRelativeTime(DateTime date) {
-    final now = DateTime.now();
-    final difference = now.difference(date);
-
-    if (difference.inMinutes < 60) {
-      return '${difference.inMinutes} minutes ago';
-    } else if (difference.inHours < 24) {
-      return '${difference.inHours} hours ago';
-    } else if (difference.inDays < 7) {
-      return '${difference.inDays} days ago';
-    } else {
-      return '${(difference.inDays / 7).floor()} weeks ago';
-    }
-  }
-
-  String? _formatAmount(double amount, String type) {
-    final prefix = type == 'contribution' ? '+' : '-';
-    return '$prefix\$${amount.toStringAsFixed(0)}';
-  }
-
-  // Convert SavingsGroup to format expected by GroupCardWidget
-  Map<String, dynamic> _convertGroupToCardData(SavingsGroup group) {
-    final currentAmount = group.totalSavings;
-    final targetAmount = group.targetAmount ?? 0;
-
-    return {
-      'id': group.id,
-      'name': group.name,
-      'memberCount': group.totalMembers,
-      'currentAmount': '${group.currency} ${currentAmount.toStringAsFixed(0)}',
-      'targetAmount': '${group.currency} ${targetAmount.toStringAsFixed(0)}',
-      'currentAmountRaw': currentAmount,
-      'targetAmountRaw': targetAmount,
-      'nextContribution': 'Next ${group.contributionFrequency}',
-    };
-  }
-
-  // Calculate total savings across all groups
-  double _calculateTotalSavings() {
-    return _groups.fold(0.0, (sum, group) => sum + group.totalSavings);
-  }
-
   Future<void> _handleRefresh() async {
+    setState(() => _isLoading = true);
     HapticFeedback.lightImpact();
-    await _loadDashboardData();
+
+    await Future.delayed(const Duration(seconds: 1));
+
+    setState(() => _isLoading = false);
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -210,9 +152,7 @@ class _DashboardHomeState extends State<DashboardHome> {
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : (hasGroups ? _buildMainContent(theme) : _buildEmptyState()),
+      body: hasGroups ? _buildMainContent(theme) : _buildEmptyState(),
       bottomNavigationBar: const CustomBottomBar(
         currentRoute: '/dashboard-home',
       ),
@@ -294,9 +234,7 @@ class _DashboardHomeState extends State<DashboardHome> {
                         ),
                         SizedBox(height: 0.5.h),
                         Text(
-                          _isPrivacyEnabled
-                              ? '••••••'
-                              : 'UGX ${_calculateTotalSavings().toStringAsFixed(0)}',
+                          _isPrivacyEnabled ? '••••••' : '\$25,500',
                           style: theme.textTheme.headlineMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: theme.colorScheme.primary,
@@ -345,23 +283,10 @@ class _DashboardHomeState extends State<DashboardHome> {
                   ),
                 ),
                 TextButton(
-                  onPressed: _groups.isEmpty
-                      ? null
-                      : () {
-                          HapticFeedback.lightImpact();
-                          print('👍 [Dashboard] View All clicked');
-                          print(
-                              '📋 [Dashboard] First group ID: ${_groups.first.id}');
-                          print(
-                              '📤 [Dashboard] Navigating to /group-details...');
-
-                          // Navigate to first group's details
-                          Navigator.pushNamed(
-                            context,
-                            '/group-details',
-                            arguments: _groups.first.id,
-                          );
-                        },
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.pushNamed(context, '/group-details');
+                  },
                   child: const Text('View All'),
                 ),
               ],
@@ -376,9 +301,8 @@ class _DashboardHomeState extends State<DashboardHome> {
               itemCount: _groups.length,
               itemBuilder: (context, index) {
                 final group = _groups[index];
-                final groupData = _convertGroupToCardData(group);
                 return Slidable(
-                  key: ValueKey(group.id),
+                  key: ValueKey(group['id']),
                   endActionPane: ActionPane(
                     motion: const ScrollMotion(),
                     children: [
@@ -395,13 +319,7 @@ class _DashboardHomeState extends State<DashboardHome> {
                       SlidableAction(
                         onPressed: (_) {
                           HapticFeedback.mediumImpact();
-                          debugPrint(
-                              'Navigating to group details for ID: ${group.id}');
-                          Navigator.pushNamed(
-                            context,
-                            '/group-details',
-                            arguments: group.id,
-                          );
+                          Navigator.pushNamed(context, '/group-details');
                         },
                         backgroundColor: theme.colorScheme.primary,
                         foregroundColor: theme.colorScheme.onPrimary,
@@ -411,28 +329,16 @@ class _DashboardHomeState extends State<DashboardHome> {
                     ],
                   ),
                   child: GroupCardWidget(
-                    groupData: groupData,
+                    groupData: group,
                     onTap: () {
                       HapticFeedback.lightImpact();
-                      Navigator.pushNamed(
-                        context,
-                        '/group-details',
-                        arguments: group.id,
-                      );
+                      Navigator.pushNamed(context, '/group-details');
                     },
                     onMakePayment: () {
                       Navigator.pushNamed(context, '/make-payment');
                     },
                     onViewDetails: () {
-                      HapticFeedback.lightImpact();
-                      print('👆 [Dashboard] Group card "View Details" tapped');
-                      print('🆔 [Dashboard] Group ID: ${group.id}');
-                      print('📤 [Dashboard] Navigating to /group-details...');
-                      Navigator.pushNamed(
-                        context,
-                        '/group-details',
-                        arguments: group.id,
-                      );
+                      Navigator.pushNamed(context, '/group-details');
                     },
                     onMessageGroup: () {
                       ScaffoldMessenger.of(context).showSnackBar(

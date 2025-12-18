@@ -4,7 +4,6 @@ class Transaction {
   final String? userId;
   final String transactionType;
   final double amount;
-  final String currency;
   final String status;
   final String? paymentMethod;
   final String? referenceNumber;
@@ -22,7 +21,6 @@ class Transaction {
     this.userId,
     required this.transactionType,
     required this.amount,
-    this.currency = 'UGX',
     required this.status,
     this.paymentMethod,
     this.referenceNumber,
@@ -42,7 +40,6 @@ class Transaction {
       userId: json['user_id'] as String?,
       transactionType: json['transaction_type'] as String,
       amount: (json['amount'] as num).toDouble(),
-      currency: json['currency'] as String? ?? 'UGX',
       status: json['status'] as String,
       paymentMethod: json['payment_method'] as String?,
       referenceNumber: json['reference_number'] as String?,
@@ -65,7 +62,6 @@ class Transaction {
       'user_id': userId,
       'transaction_type': transactionType,
       'amount': amount,
-      'currency': currency,
       'status': status,
       'payment_method': paymentMethod,
       'reference_number': referenceNumber,

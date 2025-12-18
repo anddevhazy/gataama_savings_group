@@ -1,6 +1,10 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import './supabase_service.dart';
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
+
+
 
 /// Authentication service for Gataama Group Investment Savings Group app
 /// Handles signup, signin, signout, and user profile operations
@@ -10,7 +14,7 @@ class AuthService {
 
   AuthService._();
 
-  SupabaseClient get _client => SupabaseService.instance.client;
+  final _client = SupabaseService.instance.client;
 
   /// Get current authenticated user
   User? get currentUser => _client.auth.currentUser;
@@ -24,109 +28,79 @@ class AuthService {
   /// Sign up new user with email and password
   /// Creates user in auth.users and triggers automatic profile creation
   Future<AuthResponse> signUp({
-    required String email,
-    required String password,
-    required String fullName,
-    String? phoneNumber,
-    String? avatarUrl,
-  }) async {
-    try {
-      // Create the user in Supabase Auth
-      // The on_auth_user_created trigger will automatically create the user_profiles entry
-      final response = await _client.auth.signUp(
-        email: email,
-        password: password,
-        data: {
-          'full_name': fullName,
-          'phone_number': phoneNumber ?? '',
-          'avatar_url': avatarUrl ??
-              'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop',
-        },
-      );
+  required String email,
+  required String password,
+  required String fullName,
+  String? phoneNumber,
+  String? avatarUrl,
+  String? passwordHash,
+}) async {
+  try {
+    // 1. Create the user in Supabase Auth
+    final response = await _client.auth.signUp(
+      email: email,
+      password: password,
+      data: {
+        'full_name': fullName,
+        'phone_number': phoneNumber ?? '',
+        'avatar_url': avatarUrl ??
+            'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop',
+        'role': 'member',
+        'account_status': 0,
+        if (passwordHash != null) 'hash': passwordHash,
+      },
+    );
 
-      return response;
-    } catch (error) {
-      throw Exception('Sign up failed: $error');
-    }
+    // 2. Insert user data into auto-increment profiles table
+    await _client.from('profiles').insert({
+      'full_name': fullName,
+      'email': email,
+      'phone': phoneNumber ?? '',
+      'avatar': avatarUrl ??
+          'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop',
+      'hash': passwordHash,
+      'role': 'member',
+      'account_status': 0,
+    });
+
+    return response;
+  } catch (error) {
+    throw Exception('Sign up failed: $error');
   }
+}
 
-  /// Sign up new user with phone number
-  /// Sends OTP to the provided phone number for verification
-  Future<void> signUpWithPhone({
-    required String phoneNumber,
-    required String fullName,
-  }) async {
-    try {
-      // Send OTP to phone number
-      await _client.auth.signInWithOtp(
-        phone: phoneNumber,
-        data: {
-          'full_name': fullName,
-        },
-      );
-    } catch (error) {
-      throw Exception('Phone signup failed: $error');
-    }
-  }
 
-  /// Verify OTP and complete phone authentication
-  /// Creates user profile automatically on successful verification
-  Future<AuthResponse> verifyOTP({
-    required String phoneNumber,
-    required String otp,
-  }) async {
-    try {
-      final response = await _client.auth.verifyOTP(
-        phone: phoneNumber,
-        token: otp,
-        type: OtpType.sms,
-      );
-
-      return response;
-    } catch (error) {
-      throw Exception('OTP verification failed: $error');
-    }
-  }
-
-  /// Resend OTP to phone number
-  Future<void> resendOTP({required String phoneNumber}) async {
-    try {
-      await _client.auth.signInWithOtp(
-        phone: phoneNumber,
-      );
-    } catch (error) {
-      throw Exception('Failed to resend OTP: $error');
-    }
-  }
-
-  /// Sign in with phone number (sends OTP)
-  Future<void> signInWithPhone({required String phoneNumber}) async {
-    try {
-      await _client.auth.signInWithOtp(
-        phone: phoneNumber,
-      );
-    } catch (error) {
-      throw Exception('Phone signin failed: $error');
-    }
-  }
 
   /// Sign in existing user with email and password
-  Future<AuthResponse> signIn({
-    required String email,
-    required String password,
-  }) async {
-    try {
-      // Use Supabase's secure authentication
-      final response = await _client.auth.signInWithPassword(
-        email: email,
-        password: password,
-      );
+  Future<Map<String, dynamic>> signIn({
+  required String email,
+  required String password,
+}) async {
+  try {
+    // 1. Hash the password to compare with the stored hash
+    final passwordHash = sha256.convert(utf8.encode(password)).toString();
 
-      return response;
-    } catch (error) {
-      throw Exception('Sign in failed: $error');
+    // 2. Fetch user profile matching email and hash
+    final profile = await _client
+        .from('profiles')
+        .select()
+        .eq('email', email)
+        .eq('hash', passwordHash)
+        .maybeSingle();
+
+    if (profile == null) {
+      throw Exception('Invalid email or password');
     }
+
+    // 3. Return user profile
+    return {
+      'profile': profile,
+    };
+  } catch (error) {
+    throw Exception('Sign in failed: $error');
   }
+}
+
 
   /// Sign out current user
   Future<void> signOut() async {

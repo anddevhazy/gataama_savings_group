@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
-import '../../services/groups_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_bottom_bar.dart';
 import '../../widgets/custom_icon_widget.dart';
@@ -60,15 +59,18 @@ class _CreateGroupState extends State<CreateGroup> {
         variant: CustomAppBarVariant.withBackButton,
         onBackPressed: () => _handleBackPress(context),
       ),
-      body: _showTemplateSelector
-          ? _buildTemplateView()
-          : _buildWizardView(theme),
-      bottomNavigationBar: _showTemplateSelector
-          ? null
-          : CustomBottomBar(
-              currentRoute: '/create-group',
-              onTap: (route) => Navigator.pushReplacementNamed(context, route),
-            ),
+      body:
+          _showTemplateSelector
+              ? _buildTemplateView()
+              : _buildWizardView(theme),
+      bottomNavigationBar:
+          _showTemplateSelector
+              ? null
+              : CustomBottomBar(
+                currentRoute: '/create-group',
+                onTap:
+                    (route) => Navigator.pushReplacementNamed(context, route),
+              ),
     );
   }
 
@@ -461,167 +463,93 @@ class _CreateGroupState extends State<CreateGroup> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => GroupPreviewModal(
-        groupName: _groupNameController.text.trim(),
-        description: _descriptionController.text.trim(),
-        groupType: _selectedGroupType,
-        amount: _amountController.text.trim(),
-        currency: _selectedCurrency,
-        frequency: _selectedFrequency,
-        memberLimit: _memberLimit,
-        meetingDay: _selectedDay,
-        meetingTime: _selectedTime.format(context),
-        latePenalty: _latePenaltyController.text.trim(),
-        interestRate: _interestRateController.text.trim(),
-        withdrawalRule: _withdrawalRule,
-        onConfirm: _createGroup,
-      ),
+      builder:
+          (context) => GroupPreviewModal(
+            groupName: _groupNameController.text.trim(),
+            description: _descriptionController.text.trim(),
+            groupType: _selectedGroupType,
+            amount: _amountController.text.trim(),
+            currency: _selectedCurrency,
+            frequency: _selectedFrequency,
+            memberLimit: _memberLimit,
+            meetingDay: _selectedDay,
+            meetingTime: _selectedTime.format(context),
+            latePenalty: _latePenaltyController.text.trim(),
+            interestRate: _interestRateController.text.trim(),
+            withdrawalRule: _withdrawalRule,
+            onConfirm: _createGroup,
+          ),
     );
   }
 
-  Future<void> _createGroup() async {
-    print('🟢 [CreateGroup] Starting group creation...');
-    Navigator.pop(context); // Close preview modal
+  void _createGroup() {
+    Navigator.pop(context);
 
     setState(() => _isSaving = true);
 
-    try {
-      print('📝 [CreateGroup] Parsing contribution amount...');
-      // Parse contribution amount
-      final contributionAmount = double.parse(_amountController.text.trim());
-      print('💰 Amount: $contributionAmount ${_selectedCurrency}');
-
-      // Calculate target amount if not set
-      final targetAmount =
-          contributionAmount * _memberLimit * 12; // 1 year target
-
-      // Map frequency to database format
-      final frequencyMap = {
-        'Daily': 'daily',
-        'Weekly': 'weekly',
-        'Bi-Weekly': 'biweekly',
-        'Monthly': 'monthly',
-      };
-
-      // Map group type to database format
-      final groupTypeMap = {
-        'ROSCA': 'savings',
-        'VSLA': 'savings',
-        'Investment Club': 'investment',
-        'Merry-Go-Round': 'merry_go_round',
-      };
-
-      print('🔧 [CreateGroup] Preparing group data...');
-      print(
-          '📊 Group type: $_selectedGroupType -> ${groupTypeMap[_selectedGroupType]}');
-      print(
-          '📅 Frequency: $_selectedFrequency -> ${frequencyMap[_selectedFrequency]}');
-
-      // Create group via service
-      print('📞 [CreateGroup] Calling GroupsService.createGroup...');
-      final groupsService = GroupsService();
-      final groupId = await groupsService.createGroup(
-        name: _groupNameController.text.trim(),
-        description: _descriptionController.text.trim(),
-        groupType: groupTypeMap[_selectedGroupType] ?? 'savings',
-        contributionAmount: contributionAmount,
-        currency: _selectedCurrency,
-        contributionFrequency: frequencyMap[_selectedFrequency] ?? 'monthly',
-        meetingFrequency: frequencyMap[_selectedFrequency] ?? 'monthly',
-        meetingDay: _selectedDay,
-        meetingTime:
-            '${_selectedTime.hour.toString().padLeft(2, '0')}:${_selectedTime.minute.toString().padLeft(2, '0')}:00',
-        targetAmount: targetAmount,
-        memberLimit: _memberLimit,
-      );
-
-      print('✅ [CreateGroup] Group created with ID: $groupId');
+    Future.delayed(const Duration(seconds: 2), () {
       if (mounted) {
         setState(() => _isSaving = false);
-        print('🎉 [CreateGroup] Showing success dialog...');
-        _showSuccessDialog(groupId);
+
+        _showSuccessDialog();
       }
-    } catch (e) {
-      print('❌ [CreateGroup] ERROR: $e');
-      print('🔍 Stack trace:');
-      print(StackTrace.current);
-      if (mounted) {
-        setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to create group: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    }
+    });
   }
 
-  void _showSuccessDialog(String groupId) {
+  void _showSuccessDialog() {
     final theme = Theme.of(context);
 
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: EdgeInsets.all(4.w),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
+      builder:
+          (context) => AlertDialog(
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: EdgeInsets.all(4.w),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: CustomIconWidget(
+                    iconName: 'check_circle',
+                    color: theme.colorScheme.primary,
+                    size: 48,
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  'Group Created!',
+                  style: theme.textTheme.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: 1.h),
+                Text(
+                  'Your group "${_groupNameController.text.trim()}" has been created successfully.',
+                  style: theme.textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.pushReplacementNamed(context, '/group-details');
+                },
+                child: Text('View Group'),
               ),
-              child: CustomIconWidget(
-                iconName: 'check_circle',
-                color: theme.colorScheme.primary,
-                size: 48,
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.pushReplacementNamed(context, '/dashboard-home');
+                },
+                child: Text('Go to Dashboard'),
               ),
-            ),
-            SizedBox(height: 2.h),
-            Text(
-              'Group Created!',
-              style: theme.textTheme.titleLarge,
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: 1.h),
-            Text(
-              'Your group "${_groupNameController.text.trim()}" has been created successfully.',
-              style: theme.textTheme.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              print('👁️ [CreateGroup] View Group button clicked');
-              print('🆔 [CreateGroup] GroupId to navigate to: $groupId');
-
-              Navigator.pop(context);
-              print(
-                  '📤 [CreateGroup] Navigating to /group-details with ID: $groupId');
-
-              Navigator.pushReplacementNamed(
-                context,
-                '/group-details',
-                arguments: groupId,
-              );
-            },
-            child: Text('View Group'),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () {
-              print('🏠 [CreateGroup] Go to Dashboard button clicked');
-              Navigator.pop(context);
-              Navigator.pushReplacementNamed(context, '/dashboard-home');
-            },
-            child: Text('Go to Dashboard'),
-          ),
-        ],
-      ),
     );
   }
 
@@ -664,25 +592,26 @@ class _CreateGroupState extends State<CreateGroup> {
   void _showUnsavedChangesDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Unsaved Changes'),
-        content: Text(
-          'You have unsaved changes. Are you sure you want to leave?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Cancel'),
+      builder:
+          (context) => AlertDialog(
+            title: Text('Unsaved Changes'),
+            content: Text(
+              'You have unsaved changes. Are you sure you want to leave?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.pop(context);
+                },
+                child: Text('Leave'),
+              ),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.pop(context);
-            },
-            child: Text('Leave'),
-          ),
-        ],
-      ),
     );
   }
 

@@ -6,12 +6,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_export.dart';
 import '../../models/savings_group.dart';
 import '../../services/groups_service.dart';
-import '../../services/meetings_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_bottom_bar.dart';
 import './widgets/admin_action_button.dart';
 import './widgets/contribution_calendar.dart';
 import './widgets/group_stats_card.dart';
+import './widgets/meeting_card.dart';
 import './widgets/member_list_item.dart';
 
 class GroupDetails extends StatefulWidget {
@@ -27,94 +27,138 @@ class _GroupDetailsState extends State<GroupDetails>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final _groupsService = GroupsService();
-  final _meetingsService = MeetingsService.instance;
 
   bool _isRefreshing = false;
   bool _isAdmin = false;
   bool _isLoading = true;
   bool _membershipFeePaid = false;
-  bool _hasValidGroupId = true;
   int _totalShares = 0;
 
   SavingsGroup? _groupDetails;
   List<Map<String, dynamic>> _members = [];
   Map<String, dynamic>? _financialStats;
-  List<Map<String, dynamic>> _meetings = [];
+
+  final List<Map<String, dynamic>> _mockMembers = [
+    {
+      "id": 1,
+      "name": "Sarah Johnson",
+      "avatar":
+          "https://img.rocket.new/generatedImages/rocket_gen_img_14da91c34-1763294780479.png",
+      "semanticLabel":
+          "Professional photo of a woman with shoulder-length brown hair wearing a blue blazer",
+      "contributionStatus": "paid",
+      "reliabilityScore": 98,
+      "isAdmin": true,
+    },
+    {
+      "id": 2,
+      "name": "Michael Chen",
+      "avatar":
+          "https://img.rocket.new/generatedImages/rocket_gen_img_15be4265d-1763301291596.png",
+      "semanticLabel":
+          "Professional photo of an Asian man with short black hair wearing glasses and a white shirt",
+      "contributionStatus": "paid",
+      "reliabilityScore": 95,
+      "isAdmin": false,
+    },
+    {
+      "id": 3,
+      "name": "Amara Okafor",
+      "avatar": "https://images.unsplash.com/photo-1622672695118-a5bf841be9c5",
+      "semanticLabel":
+          "Professional photo of a Black woman with natural curly hair wearing a green top",
+      "contributionStatus": "pending",
+      "reliabilityScore": 92,
+      "isAdmin": false,
+    },
+    {
+      "id": 4,
+      "name": "David Martinez",
+      "avatar":
+          "https://img.rocket.new/generatedImages/rocket_gen_img_1c7fc474e-1763296528180.png",
+      "semanticLabel":
+          "Professional photo of a Hispanic man with short dark hair wearing a gray suit",
+      "contributionStatus": "paid",
+      "reliabilityScore": 88,
+      "isAdmin": false,
+    },
+    {
+      "id": 5,
+      "name": "Priya Sharma",
+      "avatar":
+          "https://img.rocket.new/generatedImages/rocket_gen_img_111e29bbe-1763294966477.png",
+      "semanticLabel":
+          "Professional photo of an Indian woman with long black hair wearing traditional attire",
+      "contributionStatus": "overdue",
+      "reliabilityScore": 75,
+      "isAdmin": false,
+    },
+  ];
+
+  final Map<DateTime, String> _mockContributionData = {
+    DateTime(2025, 11, 1): 'paid',
+    DateTime(2025, 11, 5): 'paid',
+    DateTime(2025, 11, 10): 'paid',
+    DateTime(2025, 11, 15): 'pending',
+    DateTime(2025, 11, 20): 'paid',
+    DateTime(2025, 11, 25): 'paid',
+  };
+
+  final List<Map<String, dynamic>> _mockMeetings = [
+    {
+      "id": 1,
+      "title": "Monthly Contribution Review",
+      "date": DateTime(2025, 11, 28, 18, 0),
+      "location": "Community Center, Main Hall",
+      "attendanceCount": 8,
+      "totalMembers": 12,
+    },
+    {
+      "id": 2,
+      "title": "Investment Planning Session",
+      "date": DateTime(2025, 12, 5, 19, 0),
+      "location": "Online Meeting",
+      "attendanceCount": 5,
+      "totalMembers": 12,
+    },
+  ];
 
   @override
   void initState() {
     super.initState();
-    print('🔵 [GroupDetails] initState called');
-    print('📋 [GroupDetails] Received groupId: "${widget.groupId}"');
-    print('📏 [GroupDetails] GroupId length: ${widget.groupId.length}');
-    print('❓ [GroupDetails] GroupId isEmpty: ${widget.groupId.isEmpty}');
-
-    // Check if we have a valid groupId
-    if (widget.groupId.isEmpty) {
-      print('❌ [GroupDetails] ERROR: GroupId is EMPTY!');
-      print('🔍 [GroupDetails] Showing empty state instead of loading data');
-      setState(() {
-        _hasValidGroupId = false;
-        _isLoading = false;
-      });
-    } else {
-      _loadGroupDetails();
-      _loadMembershipStatus();
-      _loadMeetings();
-    }
-
+    _loadGroupDetails();
+    _loadMembershipStatus();
     _tabController = TabController(length: 5, vsync: this);
   }
 
   Future<void> _loadGroupDetails() async {
     try {
-      print('🔄 [GroupDetails] _loadGroupDetails started');
-      print('🆔 [GroupDetails] Using groupId: "${widget.groupId}"');
-
       setState(() => _isLoading = true);
 
-      print('📞 [GroupDetails] Calling getGroupDetails...');
       // Fetch group details
       final groupDetails = await _groupsService.getGroupDetails(widget.groupId);
-      print('✅ [GroupDetails] Group details loaded: ${groupDetails.name}');
 
-      print('👥 [GroupDetails] Calling getGroupMembers...');
       // Fetch members
       final members = await _groupsService.getGroupMembers(widget.groupId);
-      print('✅ [GroupDetails] Loaded ${members.length} members');
 
-      print('💰 [GroupDetails] Calling getGroupFinancialStats...');
       // Fetch financial stats
       final stats = await _groupsService.getGroupFinancialStats(widget.groupId);
-      print('✅ [GroupDetails] Financial stats loaded: $stats');
 
       // Check if current user is admin
       final currentUserId = Supabase.instance.client.auth.currentUser?.id;
-      print('👤 [GroupDetails] Current user ID: $currentUserId');
-
       final currentUserMember = members.firstWhere(
         (m) => m['user_id'] == currentUserId,
         orElse: () => {'role': 'member'},
       );
 
-      final isAdmin = currentUserMember['role'] == 'admin';
-      print('🔐 [GroupDetails] User is admin: $isAdmin');
-
       setState(() {
         _groupDetails = groupDetails;
         _members = members;
         _financialStats = stats;
-        _isAdmin = isAdmin;
+        _isAdmin = currentUserMember['role'] == 'admin';
         _isLoading = false;
       });
-
-      print('🎉 [GroupDetails] All data loaded successfully!');
     } catch (e) {
-      print('❌ [GroupDetails] ERROR loading group details: $e');
-      print('🔍 [GroupDetails] Error type: ${e.runtimeType}');
-      print('📋 [GroupDetails] Stack trace:');
-      print(StackTrace.current);
-
       setState(() => _isLoading = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -132,31 +176,17 @@ class _GroupDetailsState extends State<GroupDetails>
       final userId = Supabase.instance.client.auth.currentUser?.id;
       if (userId == null) return;
 
-      final response = await Supabase.instance.client
-          .from('group_members')
-          .select('membership_fee_paid, total_shares')
-          .eq('group_id', widget.groupId)
-          .eq('user_id', userId)
-          .single();
+      final response =
+          await Supabase.instance.client
+              .from('group_members')
+              .select('membership_fee_paid, total_shares')
+              .eq('group_id', widget.groupId)
+              .eq('user_id', userId)
+              .single();
 
       setState(() {
         _membershipFeePaid = response['membership_fee_paid'] as bool? ?? false;
         _totalShares = response['total_shares'] as int? ?? 0;
-      });
-    } catch (e) {
-      // Handle error silently
-    }
-  }
-
-  Future<void> _loadMeetings() async {
-    try {
-      final meetings = await _meetingsService.getUpcomingMeetings(
-        groupId: widget.groupId,
-        limit: 10,
-      );
-
-      setState(() {
-        _meetings = meetings;
       });
     } catch (e) {
       // Handle error silently
@@ -186,271 +216,173 @@ class _GroupDetailsState extends State<GroupDetails>
   void _showContextMenu() {
     showModalBottomSheet(
       context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: CustomIconWidget(
-                iconName: 'person_add',
-                color: Theme.of(context).colorScheme.primary,
-                size: 6.w,
-              ),
-              title: const Text('Add Member'),
-              onTap: () {
-                Navigator.pop(context);
-                _showAddMemberDialog();
-              },
+      builder:
+          (context) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: CustomIconWidget(
+                    iconName: 'person_add',
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 6.w,
+                  ),
+                  title: const Text('Add Member'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _showAddMemberDialog();
+                  },
+                ),
+                ListTile(
+                  leading: CustomIconWidget(
+                    iconName: 'payment',
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 6.w,
+                  ),
+                  title: const Text('Record Payment'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.pushNamed(context, '/make-payment');
+                  },
+                ),
+                ListTile(
+                  leading: CustomIconWidget(
+                    iconName: 'event',
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 6.w,
+                  ),
+                  title: const Text('Schedule Meeting'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _showScheduleMeetingDialog();
+                  },
+                ),
+                ListTile(
+                  leading: CustomIconWidget(
+                    iconName: 'share',
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 6.w,
+                  ),
+                  title: const Text('Share Group'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _shareGroup();
+                  },
+                ),
+              ],
             ),
-            ListTile(
-              leading: CustomIconWidget(
-                iconName: 'payment',
-                color: Theme.of(context).colorScheme.primary,
-                size: 6.w,
-              ),
-              title: const Text('Record Payment'),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.pushNamed(context, '/make-payment');
-              },
-            ),
-            ListTile(
-              leading: CustomIconWidget(
-                iconName: 'event',
-                color: Theme.of(context).colorScheme.primary,
-                size: 6.w,
-              ),
-              title: const Text('Schedule Meeting'),
-              onTap: () {
-                Navigator.pop(context);
-                _showScheduleMeetingDialog();
-              },
-            ),
-            ListTile(
-              leading: CustomIconWidget(
-                iconName: 'share',
-                color: Theme.of(context).colorScheme.primary,
-                size: 6.w,
-              ),
-              title: const Text('Share Group'),
-              onTap: () {
-                Navigator.pop(context);
-                _shareGroup();
-              },
-            ),
-          ],
-        ),
-      ),
+          ),
     );
   }
 
   void _showAddMemberDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Add Member'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              decoration: const InputDecoration(
-                labelText: 'Member Name',
-                hintText: 'Enter member name',
-              ),
+      builder:
+          (context) => AlertDialog(
+            title: const Text('Add Member'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Member Name',
+                    hintText: 'Enter member name',
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Phone Number',
+                    hintText: 'Enter phone number',
+                  ),
+                  keyboardType: TextInputType.phone,
+                ),
+              ],
             ),
-            SizedBox(height: 2.h),
-            TextField(
-              decoration: const InputDecoration(
-                labelText: 'Phone Number',
-                hintText: 'Enter phone number',
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
               ),
-              keyboardType: TextInputType.phone,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Member invitation sent')),
+                  );
+                },
+                child: const Text('Send Invite'),
+              ),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Member invitation sent')),
-              );
-            },
-            child: const Text('Send Invite'),
-          ),
-        ],
-      ),
     );
   }
 
   void _showScheduleMeetingDialog() {
-    final titleController = TextEditingController();
-    final locationController = TextEditingController();
-    final descriptionController = TextEditingController();
-    DateTime? selectedDate;
-    TimeOfDay? selectedTime;
-    final dateTimeController = TextEditingController();
-
-    // Capture scaffold messenger before showing dialog
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
-
     showDialog(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setState) {
-          return AlertDialog(
+      builder:
+          (context) => AlertDialog(
             title: const Text('Schedule Meeting'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: titleController,
-                    decoration: const InputDecoration(
-                      labelText: 'Meeting Title',
-                      hintText: 'Enter meeting title',
-                      border: OutlineInputBorder(),
-                    ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Meeting Title',
+                    hintText: 'Enter meeting title',
                   ),
-                  SizedBox(height: 2.h),
-                  TextField(
-                    controller: descriptionController,
-                    decoration: const InputDecoration(
-                      labelText: 'Description (Optional)',
-                      hintText: 'Enter meeting description',
-                      border: OutlineInputBorder(),
-                    ),
-                    maxLines: 2,
+                ),
+                SizedBox(height: 2.h),
+                TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Location',
+                    hintText: 'Enter meeting location',
                   ),
-                  SizedBox(height: 2.h),
-                  TextField(
-                    controller: locationController,
-                    decoration: const InputDecoration(
-                      labelText: 'Location',
-                      hintText: 'Enter meeting location',
-                      border: OutlineInputBorder(),
-                    ),
+                ),
+                SizedBox(height: 2.h),
+                TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Date & Time',
+                    hintText: 'Select date and time',
                   ),
-                  SizedBox(height: 2.h),
-                  TextField(
-                    controller: dateTimeController,
-                    decoration: const InputDecoration(
-                      labelText: 'Date & Time',
-                      hintText: 'Select date and time',
-                      border: OutlineInputBorder(),
-                      suffixIcon: Icon(Icons.calendar_today),
-                    ),
-                    readOnly: true,
-                    onTap: () async {
-                      final date = await showDatePicker(
+                  readOnly: true,
+                  onTap: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate: DateTime.now(),
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                    );
+                    if (date != null && mounted) {
+                      final time = await showTimePicker(
                         context: context,
-                        initialDate: DateTime.now(),
-                        firstDate: DateTime.now(),
-                        lastDate: DateTime.now().add(const Duration(days: 365)),
+                        initialTime: TimeOfDay.now(),
                       );
-                      if (date != null && mounted) {
-                        final time = await showTimePicker(
-                          context: context,
-                          initialTime: TimeOfDay.now(),
-                        );
-                        if (time != null) {
-                          setState(() {
-                            selectedDate = date;
-                            selectedTime = time;
-                            dateTimeController.text =
-                                '${date.day}/${date.month}/${date.year} at ${time.format(context)}';
-                          });
-                        }
-                      }
-                    },
-                  ),
-                ],
-              ),
+                    }
+                  },
+                ),
+              ],
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
+                onPressed: () => Navigator.pop(context),
                 child: const Text('Cancel'),
               ),
               ElevatedButton(
-                onPressed: () async {
-                  // Validation
-                  if (titleController.text.trim().isEmpty) {
-                    scaffoldMessenger.showSnackBar(
-                      const SnackBar(
-                        content: Text('Please enter a meeting title'),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                    return;
-                  }
-
-                  if (selectedDate == null || selectedTime == null) {
-                    scaffoldMessenger.showSnackBar(
-                      const SnackBar(
-                        content: Text('Please select date and time'),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                    return;
-                  }
-
-                  final meetingDateTime = DateTime(
-                    selectedDate!.year,
-                    selectedDate!.month,
-                    selectedDate!.day,
-                    selectedTime!.hour,
-                    selectedTime!.minute,
+                onPressed: () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Meeting scheduled successfully'),
+                    ),
                   );
-
-                  // Close dialog first
-                  Navigator.pop(dialogContext);
-
-                  try {
-                    await _meetingsService.scheduleMeeting(
-                      groupId: widget.groupId,
-                      title: titleController.text.trim(),
-                      description: descriptionController.text.trim().isEmpty
-                          ? null
-                          : descriptionController.text.trim(),
-                      location: locationController.text.trim().isEmpty
-                          ? null
-                          : locationController.text.trim(),
-                      meetingDate: meetingDateTime,
-                    );
-
-                    // Reload meetings
-                    await _loadMeetings();
-
-                    if (mounted) {
-                      scaffoldMessenger.showSnackBar(
-                        const SnackBar(
-                          content: Text('Meeting scheduled successfully!'),
-                          backgroundColor: Colors.green,
-                        ),
-                      );
-                    }
-                  } catch (e) {
-                    if (mounted) {
-                      scaffoldMessenger.showSnackBar(
-                        SnackBar(
-                          content: Text('Failed to schedule meeting: $e'),
-                          backgroundColor: Colors.red,
-                        ),
-                      );
-                    }
-                  }
                 },
                 child: const Text('Schedule'),
               ),
             ],
-          );
-        },
-      ),
+          ),
     );
   }
 
@@ -495,13 +427,14 @@ class _GroupDetailsState extends State<GroupDetails>
       appBar: CustomAppBar(
         title: _groupDetails?.name ?? 'Loading...',
         variant: CustomAppBarVariant.withBackButton,
-        onBackPressed: () =>
-            Navigator.pushReplacementNamed(context, '/dashboard-home'),
+        onBackPressed:
+            () => Navigator.pushReplacementNamed(context, '/dashboard-home'),
         actions: [
           IconButton(
             icon: CustomIconWidget(
               iconName: 'more_vert',
-              color: theme.appBarTheme.foregroundColor ??
+              color:
+                  theme.appBarTheme.foregroundColor ??
                   theme.colorScheme.onPrimary,
               size: 6.w,
             ),
@@ -509,48 +442,48 @@ class _GroupDetailsState extends State<GroupDetails>
           ),
         ],
       ),
-      body: !_hasValidGroupId
-          ? _buildEmptyState(theme)
-          : _isLoading
+      body:
+          _isLoading
               ? const Center(child: CircularProgressIndicator())
               : Column(
-                  children: [
-                    Container(
-                      color: theme.cardColor,
-                      child: TabBar(
+                children: [
+                  Container(
+                    color: theme.cardColor,
+                    child: TabBar(
+                      controller: _tabController,
+                      isScrollable: true,
+                      tabs: const [
+                        Tab(text: 'Overview'),
+                        Tab(text: 'Members'),
+                        Tab(text: 'Payments'),
+                        Tab(text: 'Meetings'),
+                        Tab(text: 'Chat'),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: _handleRefresh,
+                      child: TabBarView(
                         controller: _tabController,
-                        isScrollable: true,
-                        tabs: const [
-                          Tab(text: 'Overview'),
-                          Tab(text: 'Members'),
-                          Tab(text: 'Payments'),
-                          Tab(text: 'Meetings'),
-                          Tab(text: 'Chat'),
+                        children: [
+                          _buildOverviewTab(),
+                          _buildMembersTab(),
+                          _buildPaymentsTab(),
+                          _buildMeetingsTab(),
+                          _buildChatTab(),
                         ],
                       ),
                     ),
-                    Expanded(
-                      child: RefreshIndicator(
-                        onRefresh: _handleRefresh,
-                        child: TabBarView(
-                          controller: _tabController,
-                          children: [
-                            _buildOverviewTab(),
-                            _buildMembersTab(),
-                            _buildPaymentsTab(),
-                            _buildMeetingsTab(),
-                            _buildChatTab(),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
+              ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showContextMenu,
         child: CustomIconWidget(
           iconName: 'add',
-          color: theme.floatingActionButtonTheme.foregroundColor ??
+          color:
+              theme.floatingActionButtonTheme.foregroundColor ??
               theme.colorScheme.onPrimary,
           size: 7.w,
         ),
@@ -566,87 +499,20 @@ class _GroupDetailsState extends State<GroupDetails>
     );
   }
 
-  Widget _buildEmptyState(ThemeData theme) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(8.w),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CustomIconWidget(
-              iconName: 'groups_outlined',
-              size: 20.w,
-              color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
-            ),
-            SizedBox(height: 3.h),
-            Text(
-              'No Group Selected',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onSurface,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: 2.h),
-            Text(
-              'Please select a group from your dashboard to view its details.',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: 4.h),
-            ElevatedButton.icon(
-              onPressed: () {
-                Navigator.pushReplacementNamed(context, '/dashboard-home');
-              },
-              icon: CustomIconWidget(
-                iconName: 'dashboard',
-                size: 5.w,
-                color: theme.colorScheme.onPrimary,
-              ),
-              label: const Text('Go to Dashboard'),
-              style: ElevatedButton.styleFrom(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 8.w,
-                  vertical: 2.h,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildOverviewTab() {
     final theme = Theme.of(context);
 
-    // Show loading or error state if no financial stats
-    if (_financialStats == null) {
-      return Center(
-        child: _isLoading
-            ? const CircularProgressIndicator()
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 48, color: Colors.grey),
-                  SizedBox(height: 16),
-                  Text(
-                    'Unable to load group statistics',
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                  SizedBox(height: 8),
-                  ElevatedButton(
-                    onPressed: _loadGroupDetails,
-                    child: Text('Retry'),
-                  ),
-                ],
-              ),
-      );
-    }
-
-    final statsData = _financialStats!;
+    // Use fallback data if Supabase data not loaded
+    final statsData =
+        _financialStats ??
+        {
+          'total_contributions': 245000.0,
+          'net_savings': 230000.0,
+          'completion_rate': 68.5,
+          'target_amount': 500000.0,
+          'total_members': 12,
+          'total_payouts': 50000.0,
+        };
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(4.w),
@@ -846,8 +712,7 @@ class _GroupDetailsState extends State<GroupDetails>
     final theme = Theme.of(context);
 
     // Use mock data if Supabase members not loaded
-    // Use real members data only - no fallback
-    final displayMembers = _members;
+    final displayMembers = _members.isEmpty ? _mockMembers : _members;
 
     return Column(
       children: [
@@ -919,32 +784,33 @@ class _GroupDetailsState extends State<GroupDetails>
                   onRemove: () {
                     showDialog(
                       context: context,
-                      builder: (context) => AlertDialog(
-                        title: const Text('Remove Member'),
-                        content: Text(
-                          'Are you sure you want to remove ${member['name']} from the group?',
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: const Text('Cancel'),
-                          ),
-                          ElevatedButton(
-                            onPressed: () {
-                              Navigator.pop(context);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Member removed'),
-                                ),
-                              );
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: theme.colorScheme.error,
+                      builder:
+                          (context) => AlertDialog(
+                            title: const Text('Remove Member'),
+                            content: Text(
+                              'Are you sure you want to remove ${member['name']} from the group?',
                             ),
-                            child: const Text('Remove'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('Cancel'),
+                              ),
+                              ElevatedButton(
+                                onPressed: () {
+                                  Navigator.pop(context);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Member removed'),
+                                    ),
+                                  );
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: theme.colorScheme.error,
+                                ),
+                                child: const Text('Remove'),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
                     );
                   },
                 ),
@@ -970,10 +836,23 @@ class _GroupDetailsState extends State<GroupDetails>
           ),
           SizedBox(height: 2.h),
           ContributionCalendar(
-            // TODO: Load real contribution data from database
-            contributionData: {}, // Empty until real data is loaded
+            contributionData: _mockContributionData,
             onDaySelected: (date) {
-              // No action for now
+              final status =
+                  _mockContributionData[DateTime(
+                    date.year,
+                    date.month,
+                    date.day,
+                  )];
+              if (status != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Contribution status: ${status.toUpperCase()}',
+                    ),
+                  ),
+                );
+              }
             },
           ),
           SizedBox(height: 3.h),
@@ -1009,159 +888,24 @@ class _GroupDetailsState extends State<GroupDetails>
             textAlign: TextAlign.center,
           ),
           SizedBox(height: 2.h),
-          // Show meetings list or empty state
-          if (_meetings.isEmpty)
-            Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 4.h),
-                child: Column(
-                  children: [
-                    CustomIconWidget(
-                      iconName: 'event_busy',
-                      size: 15.w,
-                      color:
-                          theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _mockMeetings.length,
+            separatorBuilder: (_, __) => SizedBox(height: 2.h),
+            itemBuilder: (context, index) {
+              return MeetingCard(
+                meeting: _mockMeetings[index],
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Opening ${_mockMeetings[index]['title']}'),
                     ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      'No upcoming meetings scheduled',
-                      style: theme.textTheme.bodyLarge,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _meetings.length,
-              separatorBuilder: (context, index) => SizedBox(height: 2.h),
-              itemBuilder: (context, index) {
-                final meeting = _meetings[index];
-                final meetingDate = DateTime.parse(meeting['meeting_date']);
-                final now = DateTime.now();
-                final daysUntil = meetingDate.difference(now).inDays;
-
-                return Card(
-                  elevation: 2,
-                  child: Padding(
-                    padding: EdgeInsets.all(4.w),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: EdgeInsets.all(2.w),
-                              decoration: BoxDecoration(
-                                color: theme.primaryColor.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Icon(
-                                Icons.event,
-                                color: theme.primaryColor,
-                                size: 6.w,
-                              ),
-                            ),
-                            SizedBox(width: 3.w),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    meeting['title'],
-                                    style:
-                                        theme.textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  SizedBox(height: 0.5.h),
-                                  Text(
-                                    'Organized by ${meeting['creator_name']}',
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (meeting['description'] != null) ...[
-                          SizedBox(height: 2.h),
-                          Text(
-                            meeting['description'],
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        ],
-                        SizedBox(height: 2.h),
-                        Row(
-                          children: [
-                            Icon(Icons.calendar_today,
-                                size: 4.w, color: Colors.grey),
-                            SizedBox(width: 2.w),
-                            Text(
-                              '${meetingDate.day}/${meetingDate.month}/${meetingDate.year}',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                            SizedBox(width: 4.w),
-                            Icon(Icons.access_time,
-                                size: 4.w, color: Colors.grey),
-                            SizedBox(width: 2.w),
-                            Text(
-                              '${meetingDate.hour.toString().padLeft(2, '0')}:${meetingDate.minute.toString().padLeft(2, '0')}',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                        if (meeting['location'] != null) ...[
-                          SizedBox(height: 1.h),
-                          Row(
-                            children: [
-                              Icon(Icons.location_on,
-                                  size: 4.w, color: Colors.grey),
-                              SizedBox(width: 2.w),
-                              Expanded(
-                                child: Text(
-                                  meeting['location'],
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                        SizedBox(height: 2.h),
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 3.w,
-                            vertical: 1.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: daysUntil == 0
-                                ? Colors.green.withOpacity(0.1)
-                                : theme.primaryColor.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            daysUntil == 0
-                                ? 'Today'
-                                : daysUntil == 1
-                                    ? 'Tomorrow'
-                                    : 'In $daysUntil days',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: daysUntil == 0
-                                  ? Colors.green
-                                  : theme.primaryColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
+                  );
+                },
+              );
+            },
+          ),
           SizedBox(height: 2.h),
           OutlinedButton.icon(
             onPressed: _showScheduleMeetingDialog,

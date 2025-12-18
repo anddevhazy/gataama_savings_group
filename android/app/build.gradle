@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.gataama.app"
-    compileSdk = 36
+    compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

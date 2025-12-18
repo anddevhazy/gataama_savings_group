@@ -124,7 +124,7 @@ class AppTheme {
     ),
 
     // Card theme - NSSF-style elevated cards with soft shadows
-    cardTheme: CardThemeData(
+    cardTheme: CardTheme(
       color: cardLight,
       elevation: 2.0,
       shadowColor: shadowMediumLight,
@@ -304,7 +304,7 @@ class AppTheme {
     ),
 
     // Tab bar theme
-    tabBarTheme: TabBarThemeData(
+    tabBarTheme: TabBarTheme(
       labelColor: primaryLight,
       unselectedLabelColor: textSecondaryLight,
       indicatorColor: primaryLight,
@@ -350,7 +350,7 @@ class AppTheme {
     ),
 
     // Dialog theme
-    dialogTheme: DialogThemeData(
+    dialogTheme: DialogTheme(
       backgroundColor: cardLight,
       elevation: 8.0,
       shadowColor: shadowMediumLight,
@@ -424,7 +424,7 @@ class AppTheme {
         letterSpacing: 0.15,
       ),
     ),
-    cardTheme: CardThemeData(
+    cardTheme: CardTheme(
       color: cardDark,
       elevation: 2.0,
       shadowColor: shadowDark,
@@ -580,7 +580,7 @@ class AppTheme {
       inactiveTrackColor: dividerDark,
       trackHeight: 4.0,
     ),
-    tabBarTheme: TabBarThemeData(
+    tabBarTheme: TabBarTheme(
       labelColor: primaryDark,
       unselectedLabelColor: textSecondaryDark,
       indicatorColor: primaryDark,
@@ -620,7 +620,7 @@ class AppTheme {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.0)),
       elevation: 4.0,
     ),
-    dialogTheme: DialogThemeData(
+    dialogTheme: DialogTheme(
       backgroundColor: cardDark,
       elevation: 8.0,
       shadowColor: shadowDark,

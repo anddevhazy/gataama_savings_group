@@ -11,9 +11,6 @@
 -- Features: Signup, Signin, User Profile Management
 -- ===============================================================
 
--- 0. Enable Required Extensions
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
-
 -- 1. Types
 CREATE TYPE public.user_role AS ENUM ('admin', 'member');
 CREATE TYPE public.account_status AS ENUM ('active', 'suspended', 'inactive');
@@ -99,9 +96,6 @@ CREATE TRIGGER update_user_profiles_updated_at
     EXECUTE FUNCTION public.update_updated_at_column();
 
 -- 9. Mock Data (Test Users)
--- NOTE: Mock users commented out due to pgcrypto function compatibility issues
--- Create users via Supabase Dashboard or app registration instead
-/*
 DO $block$
 DECLARE
     admin_uuid UUID := gen_random_uuid();
@@ -134,7 +128,6 @@ BEGIN
          '{"provider": "email", "providers": ["email"]}'::jsonb,
          false, false, '', null, '', null, '', '', null, '', 0, '', null, null, '', '', null);
 END $block$;
-*/
 
 -- 10. Cleanup function for test data
 CREATE OR REPLACE FUNCTION public.cleanup_test_users()

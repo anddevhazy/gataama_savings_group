@@ -39,13 +39,16 @@ class _UserProfileState extends State<UserProfile> {
   bool _systemUpdates = false;
   bool _darkModeEnabled = false;
 
-  void _showSettingsBottomSheet() {
-    // Implementation of the bottom sheet for settings
-  }
 
-  void _showPaymentMethodsBottomSheet() {
-    // Implementation of the bottom sheet for payment methods
-  }
+  void _showSettingsBottomSheet() {
+  // Implementation of the bottom sheet for settings
+}
+
+void _showPaymentMethodsBottomSheet() {
+  // Implementation of the bottom sheet for payment methods
+}
+
+
 
   // Mock groups data
   final List<Map<String, dynamic>> _myGroups = [
@@ -69,129 +72,64 @@ class _UserProfileState extends State<UserProfile> {
   bool _isLoading = true;
 
   Future<void> _loadUserProfile() async {
-    print('\n🔄 [UserProfile] _loadUserProfile started');
-    print(
-        '⏰ [UserProfile] Load start time: ${DateTime.now().toIso8601String()}');
-
     try {
-      // Get the authenticated user's UUID
-      final userId = SupabaseService.instance.client.auth.currentUser?.id;
+      final response = await SupabaseService.instance.getUserProfile(5);
 
-      if (userId == null) {
-        throw Exception('No authenticated user found');
-      }
-
-      print(
-          '📞 [UserProfile] Calling SupabaseService.getUserProfile($userId)...');
-      final response = await SupabaseService.instance.getUserProfile(userId);
-
-      print('✅ [UserProfile] Response received');
-      print('📋 [UserProfile] Response type: ${response.runtimeType}');
-      print('📊 [UserProfile] Response keys: ${response.keys.toList()}');
-      print('🔍 [UserProfile] Full response: $response');
+      debugPrint('getUserProfile response: $response');
 
       if (response['success'] == true) {
-        print('✅ [UserProfile] Success flag is true');
         final data = response['data'];
-        print('📦 [UserProfile] Data object: $data');
-        print('📋 [UserProfile] Data type: ${data.runtimeType}');
-
-        if (data != null) {
-          print('📋 [UserProfile] Data keys: ${data.keys.toList()}');
-        } else {
-          print('⚠️ [UserProfile] Data is null!');
-        }
 
         setState(() {
           // Full Name
-          final fullName = data['full_name'];
-          print('👤 [UserProfile] Extracted full_name: $fullName');
-          _userName = fullName ?? "Unknown User";
-          print('✅ [UserProfile] Set _userName to: $_userName');
+          _userName = data['full_name'] ?? "Unknown User";
 
           // Member Since (format the created_at date)
           if (data['created_at'] != null) {
-            print('📅 [UserProfile] created_at exists: ${data['created_at']}');
             final parsedDate = DateTime.tryParse(data['created_at']);
             if (parsedDate != null) {
               _memberSince =
                   "${parsedDate.day}/${parsedDate.month}/${parsedDate.year}";
-              print('✅ [UserProfile] Parsed member since: $_memberSince');
             } else {
               _memberSince = "N/A";
-              print('⚠️ [UserProfile] Failed to parse created_at date');
             }
           } else {
             _memberSince = "N/A";
-            print('⚠️ [UserProfile] created_at is null');
           }
 
           // Avatar URL
-          final avatar = data['avatar'];
-          print('🖼️ [UserProfile] Avatar value: $avatar');
-          _profileImageUrl = avatar ??
+          _profileImageUrl = data['avatar'] ??
               "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&h=400&fit=crop";
-          print('✅ [UserProfile] Set _profileImageUrl to: $_profileImageUrl');
 
           _isLoading = false;
-          print('✅ [UserProfile] Set _isLoading to false');
         });
+        debugPrint("UI update -> Name: $_userName, Avatar: $_profileImageUrl, Member Since: $_memberSince");
 
-        print('🎨 [UserProfile] UI update complete');
-        print(
-            '📊 [UserProfile] Final state - Name: $_userName, Avatar: $_profileImageUrl, Member Since: $_memberSince');
+
       } else {
-        print('❌ [UserProfile] Success flag is false or missing');
-        print('📋 [UserProfile] Response: $response');
-
-        if (response.containsKey('error')) {
-          print('🚨 [UserProfile] Error in response: ${response['error']}');
-        }
-
         setState(() => _isLoading = false);
-        print('✅ [UserProfile] Set _isLoading to false (error case)');
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                  'Failed to load profile: ${response['error'] ?? 'Unknown error'}'),
-              backgroundColor: AppTheme.errorLight,
-            ),
-          );
-        }
       }
-    } catch (e, stackTrace) {
-      print('\n❌ [UserProfile] EXCEPTION in _loadUserProfile');
-      print('🚨 [UserProfile] Error type: ${e.runtimeType}');
-      print('📋 [UserProfile] Error message: $e');
-      print('📍 [UserProfile] Stack trace:');
-      print(stackTrace.toString());
 
-      setState(() => _isLoading = false);
-      print('✅ [UserProfile] Set _isLoading to false (exception case)');
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to load profile: $e'),
-            backgroundColor: AppTheme.errorLight,
-          ),
-        );
-      }
+    } catch (e) {
+    setState(() => _isLoading = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Failed to load profile: $e'),
+        backgroundColor: AppTheme.errorLight,
+      ),
+    );
     }
-
-    print('🏁 [UserProfile] _loadUserProfile completed\n');
   }
+
 
   @override
   void initState() {
     super.initState();
-    print('🔵 [UserProfile] initState called');
-    print('⏰ [UserProfile] Timestamp: ${DateTime.now().toIso8601String()}');
-    print('📱 [UserProfile] Starting profile load...');
     _loadUserProfile();
   }
+
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -394,7 +332,7 @@ class _UserProfileState extends State<UserProfile> {
                 groupName: group["name"] as String,
                 memberCount: group["memberCount"] as int,
                 status: group["status"] as String,
-                onTap: () => Navigator.pushNamed(context, '/dashboard-home'),
+                onTap: () => Navigator.pushNamed(context, '/group-details'),
               ),
               if (!isLast)
                 Padding(
@@ -487,8 +425,7 @@ class _UserProfileState extends State<UserProfile> {
                 color: AppTheme.lightTheme.colorScheme.primary,
                 size: 6.w,
               ),
-              title: Text('Take Photo',
-                  style: AppTheme.lightTheme.textTheme.bodyLarge),
+              title: Text('Take Photo', style: AppTheme.lightTheme.textTheme.bodyLarge),
               onTap: () {
                 Navigator.pop(context);
                 _pickImage(ImageSource.camera);
@@ -500,8 +437,7 @@ class _UserProfileState extends State<UserProfile> {
                 color: AppTheme.lightTheme.colorScheme.primary,
                 size: 6.w,
               ),
-              title: Text('Choose from Gallery',
-                  style: AppTheme.lightTheme.textTheme.bodyLarge),
+              title: Text('Choose from Gallery', style: AppTheme.lightTheme.textTheme.bodyLarge),
               onTap: () {
                 Navigator.pop(context);
                 _pickImage(ImageSource.gallery);
@@ -514,12 +450,7 @@ class _UserProfileState extends State<UserProfile> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
-    print('\n📸 [UserProfile] _pickImage started');
-    print(
-        '📋 [UserProfile] Source: ${source == ImageSource.camera ? "Camera" : "Gallery"}');
-
     try {
-      print('📞 [UserProfile] Calling imagePicker.pickImage...');
       final pickedFile = await _imagePicker.pickImage(
         source: source,
         maxWidth: 1024,
@@ -528,11 +459,6 @@ class _UserProfileState extends State<UserProfile> {
       );
 
       if (pickedFile != null) {
-        print('✅ [UserProfile] Image picked successfully');
-        print('📁 [UserProfile] File path: ${pickedFile.path}');
-        print('📏 [UserProfile] File size: ${await pickedFile.length()} bytes');
-
-        print('✂️ [UserProfile] Starting image cropping...');
         final croppedFile = await ImageCropper().cropImage(
           sourcePath: pickedFile.path,
           aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
@@ -552,49 +478,27 @@ class _UserProfileState extends State<UserProfile> {
         );
 
         if (croppedFile != null) {
-          print('✅ [UserProfile] Image cropped successfully');
-          print('📁 [UserProfile] Cropped file path: ${croppedFile.path}');
-
           setState(() {
             _profileImageUrl = croppedFile.path;
           });
-
-          print('✅ [UserProfile] Profile image URL updated');
-
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: const Text('Profile photo updated successfully'),
-                backgroundColor: AppTheme.successLight,
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          }
-        } else {
-          print('⚠️ [UserProfile] Image cropping cancelled by user');
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Profile photo updated successfully'),
+              backgroundColor: AppTheme.successLight,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
         }
-      } else {
-        print('⚠️ [UserProfile] No image selected');
       }
-    } catch (e, stackTrace) {
-      print('\n❌ [UserProfile] EXCEPTION in _pickImage');
-      print('🚨 [UserProfile] Error type: ${e.runtimeType}');
-      print('📋 [UserProfile] Error message: $e');
-      print('📍 [UserProfile] Stack trace:');
-      print(stackTrace.toString());
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to update profile photo: $e'),
-            backgroundColor: AppTheme.errorLight,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Failed to update profile photo'),
+          backgroundColor: AppTheme.errorLight,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
-
-    print('🏁 [UserProfile] _pickImage completed\n');
   }
 
   void _showComingSoonSnackBar(String feature) {
@@ -612,14 +516,11 @@ class _UserProfileState extends State<UserProfile> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Logout', style: AppTheme.lightTheme.textTheme.titleLarge),
-        content: Text('Are you sure you want to logout?',
-            style: AppTheme.lightTheme.textTheme.bodyLarge),
+        content: Text('Are you sure you want to logout?', style: AppTheme.lightTheme.textTheme.bodyLarge),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Cancel',
-                style: AppTheme.lightTheme.textTheme.titleSmall?.copyWith(
-                    color: AppTheme.lightTheme.colorScheme.onSurfaceVariant)),
+            child: Text('Cancel', style: AppTheme.lightTheme.textTheme.titleSmall?.copyWith(color: AppTheme.lightTheme.colorScheme.onSurfaceVariant)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -632,11 +533,8 @@ class _UserProfileState extends State<UserProfile> {
                 ),
               );
             },
-            style:
-                ElevatedButton.styleFrom(backgroundColor: AppTheme.errorLight),
-            child: Text('Logout',
-                style: AppTheme.lightTheme.textTheme.titleSmall
-                    ?.copyWith(color: AppTheme.lightTheme.colorScheme.onError)),
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.errorLight),
+            child: Text('Logout', style: AppTheme.lightTheme.textTheme.titleSmall?.copyWith(color: AppTheme.lightTheme.colorScheme.onError)),
           ),
         ],
       ),
